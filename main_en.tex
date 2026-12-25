@@ -1,0 +1,1114 @@
+% !TeX program = xelatex
+\documentclass[12pt, a4paper]{article}
+
+% Fonts and language setup (XeLaTeX/LuaLaTeX)
+\usepackage{fontspec}
+% When loading system fonts, fontspec disables TeX input ligatures by default,
+% so `---` is rendered as three separate hyphens instead of a long dash.
+% This re-enables them for all fonts.
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Courier New}
+
+\usepackage{polyglossia}
+\setmainlanguage{english}
+
+\usepackage{graphicx}
+\graphicspath{ {images/} }
+
+% For mathematical equations
+\usepackage{amsmath}
+\usepackage{amssymb}
+\DeclareMathOperator*{\minimize}{minimize}
+\newcommand{\norm}[1]{\lVert#1\rVert_2}
+\usepackage{multirow} % for multi-row table cells
+\usepackage{booktabs} % cleaner table rules (toprule/midrule/bottomrule)
+
+% For code listings
+\usepackage{listings}
+
+% For side-by-side figures
+\usepackage{subcaption}
+% For side-by-side figures and text
+\usepackage{wrapfig}
+
+% Hyperlinks from the table of contents
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks,
+    citecolor=red,
+    filecolor=black,
+    linkcolor=blue,
+    urlcolor=black
+}
+
+% QR code (vector, generated from a URL) linking to the video recording of a successful episode
+\usepackage{qrcode}
+
+% Bibliography
+\usepackage[
+    backend=biber,
+    style=numeric,
+    sorting=none
+]{biblatex}
+\addbibresource{references.bib}
+\usepackage{csquotes}
+
+% Diagrams (TikZ)
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Margins
+\usepackage[left=3cm, right=2.5cm, top=2.5cm, bottom=2.5cm]{geometry}
+
+% Automatic page break at the start of every section
+\usepackage{titlesec}
+\newcommand{\sectionbreak}{\clearpage}
+
+% Initial page numbering is Roman
+\pagenumbering{roman}
+
+% More permissive float parameters (less whitespace on pages containing figures)
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.72}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.72}
+\setcounter{totalnumber}{4}
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TITLE PAGE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{titlepage}
+\centering
+\includegraphics[width=0.2\textwidth]{ETF_logo}\par
+\vspace{1cm}
+{\LARGE\MakeUppercase{School of Electrical Engineering}\par}
+{\LARGE\MakeUppercase{University of Belgrade}\par}
+\vspace{1cm}
+{\Large\MakeUppercase{Diploma Thesis}\par}
+\vspace{0.5cm}
+{\huge\bfseries Exploring the Limits of Imitation Learning in a Simulation Environment for High-Precision Robotic Tasks\par}
+\vspace{2cm}
+{\large\itshape Candidate\par}
+{\large\itshape Mihajlo Stevanović\par}
+{\large\itshape Student ID: 2022/0315\par}
+\vfill
+{\large\itshape Advisor\par}
+{\large\itshape Prof.\ Kosta Jovanović, PhD\par}
+\vfill
+{\large July 2026\par}
+\end{titlepage}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% PREFACE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\addcontentsline{toc}{section}{Preface}
+\section*{Preface}
+
+This thesis was produced at the Robotics Laboratory of the School of Electrical Engineering, University of Belgrade, located in the Palace of Science, as a continuation of the student internship the author previously completed in the same laboratory, under the mentorship of Prof.\ Kosta Jovanović, PhD.
+
+The research was carried out as part of the laboratory's participation in the \textit{Intrinsic AI for Industry Challenge}, organized by the company Intrinsic (Alphabet Inc.), which is focused on precision robotic manipulation tasks in an industrial context.
+This thesis is part of a broader team project devoted to the automatic insertion of a cable into a connector port.
+Within that project, the development of the scripted \textit{oracle} policy and the collection of the demonstration dataset were carried out by colleague Dobrica Janković; building on the demonstrations collected in this way, this thesis focuses on an experimental study of imitation-learning methods (\textit{ACT} and \textit{Diffusion Policy}).
+
+\clearpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% ACKNOWLEDGMENTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\addcontentsline{toc}{section}{Acknowledgments}
+\section*{Acknowledgments}
+
+I wish to express my sincere gratitude to Prof.\ Kosta Jovanović, PhD, for the trust he placed in me and for the opportunity to carry out my student internship, and subsequently this diploma thesis, in the laboratory of the School of Electrical Engineering at the Palace of Science.
+Working in that environment gave me invaluable practical experience and a direct insight into the process of scientific research.
+
+I owe special thanks to my mentors, David Seničić and Filip Bečanović, PhD, for the time, patience, and knowledge they generously shared with me while working on this project.
+Thanks to their guidance, concrete references, and timely advice, I was able to fill key gaps in my knowledge and bring this thesis to completion.
+
+I would also like to thank all my colleagues at the Robotics Laboratory for the collegial working environment and the daily exchange of ideas.
+
+\vspace{1.5cm}
+\noindent Mihajlo Stevanović
+
+\noindent Belgrade, July 2026
+
+\clearpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TABLE OF CONTENTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LIST OF ABBREVIATIONS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage
+\addcontentsline{toc}{section}{List of Abbreviations}
+\section*{List of Abbreviations}
+
+\begin{tabular}{l p{0.78\linewidth}}
+    ACT & \textit{Action Chunking with Transformers}, a transformer-based policy architecture with action chunking \\[2pt]
+    AIC & \textit{AI for Industry Challenge}, the competition within which this thesis was carried out \\[2pt]
+    BC & \textit{Behavioral Cloning} \\[2pt]
+    CE & \textit{Cross-Entropy} (loss function) \\[2pt]
+    CVAE & \textit{Conditional Variational Autoencoder} \\[2pt]
+    DDPM & \textit{Denoising Diffusion Probabilistic Models} \\[2pt]
+    DiffIK & \textit{Differential Inverse Kinematics} \\[2pt]
+    DLO & \textit{Deformable Linear Object} \\[2pt]
+    DP & \textit{Diffusion Policy} \\[2pt]
+    ECDF & \textit{Empirical Cumulative Distribution Function} \\[2pt]
+    FiLM & \textit{Feature-wise Linear Modulation} \\[2pt]
+    GPU & \textit{Graphics Processing Unit} \\[2pt]
+    IL & \textit{Imitation Learning} \\[2pt]
+    KL & \textit{Kullback-Leibler} (divergence) \\[2pt]
+    MSE & \textit{Mean Squared Error} \\[2pt]
+    QR & \textit{Quick Response} (code) \\[2pt]
+    RGB & \textit{Red-Green-Blue}, a three-channel color model \\[2pt]
+    SFP & \textit{Small Form-factor Pluggable}, a standard network transceiver and its corresponding port \\[2pt]
+    SR & \textit{Success Rate} \\[2pt]
+    TCP & \textit{Tool Center Point} of the robot \\[2pt]
+    VRAM & \textit{Video Random Access Memory}, graphics card memory \\
+\end{tabular}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% INTRODUCTION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:uvod}
+\pagenumbering{arabic}
+Modern industrial automation faces a growing need for robotic systems capable of performing precision assembly tasks that, until recently, could only be carried out by a human operator's hand.
+Cable infrastructure, comprising connectors, cable ties, and related flexible elements, is indispensable on the production lines of the automotive, aerospace, and medical industries.
+Despite decades of progress in robotic manipulation, the automatic insertion of a cable into a connector port remains an unsolved problem and directly limits the degree of automation achievable on production floors.
+
+This task is a paradigmatic example of the so-called deformable linear object problem (DLO).
+Unlike rigid bodies, a cable exhibits complex deformation mechanics that cannot be reliably predicted in advance: even under identical initial conditions, the cable's spatial configuration varies in a way that resists analytical modeling.
+At the same time, successful insertion requires precision on the order of a few millimeters, since any deviation of the end-effector beyond that margin results in task failure.
+This combination of unpredictable deformation and required precision makes automatic cable insertion one of the open problems of industrial robotics.
+
+This thesis originated from participation in the \textit{Intrinsic AI for Industry Challenge}, organized by the company Intrinsic (Alphabet Inc.), which focuses on precision robotic manipulation tasks in an industrial context.
+Intrinsic provided participants with a fully configured simulation environment.
+It comprises the NVIDIA \textit{Isaac Sim} platform for physics simulation and GPU-based photorealistic scene rendering with ray tracing; \textit{OpenUSD} assemblies for defining the scene, the robot, and the task; and a \textit{Docker} container with all required libraries pre-installed and mutually compatible, from which simulations can be launched and policies trained directly.
+This standardized setup did away with environment-configuration overhead and provided fully reproducible conditions for a systematic comparison of methods.
+
+Classical approaches to the DLO manipulation problem rely on explicit modeling of the cable's geometry and dynamics, followed by trajectory planning based on that model.
+These approaches carry a high computational cost and remain sensitive to errors arising from unmodeled behavior.
+As an alternative, this thesis investigates \textit{imitation learning} (IL) methods, a paradigm in which an agent learns a policy (a mapping from observations to actions) directly from expert demonstrations, without requiring an explicit model of the environment's dynamics.
+Specifically, two contemporary IL architectures are compared: \textit{Action Chunking with Transformers} (\textit{ACT})~\cite{zhao2023act} and \textit{Diffusion Policy} (\textit{DP})~\cite{chi2023diffusionpolicy}, both formulated as behavioral cloning (BC).
+The demonstration dataset was collected via a so-called \textit{oracle} policy, a scripted agent based on a state machine that, unlike the trained policies, is granted privileged access to the absolute coordinates of the target port within the simulation environment.
+This policy was developed as part of a broader research project and, in this thesis, represents a fixed, predetermined component of the data pipeline; its internal implementation is therefore not the subject of this study but is used as a standardized source of demonstrations.
+The trained models do not have access to that information; they learn exclusively from observations (RGB camera images, end-effector position) and the actions executed by the \textit{oracle} policy, which keeps the learning task realistically difficult, in line with the constraints faced by real robotic systems.
+
+\subsection{Objectives and Research Questions}
+\label{subsec:ciljevi}
+The central research question of this thesis is: \textit{how far, and under what conditions, can imitation-learning methods reach a satisfactory level of performance on a task requiring millimeter-level precision?}
+From this general question, the following objectives are derived:
+\begin{enumerate}
+    \item[\textbf{G1.}] Determine the approximate minimum number of demonstrations required for a model to reach an acceptable success rate.
+    \item[\textbf{G2.}] Compare the scalability of the \textit{ACT} and \textit{Diffusion Policy} architectures with respect to the size of the training dataset.
+    \item[\textbf{G3.}] Identify the performance plateau of these methods on a task of this type, i.e., the level at which performance stalls despite further increases in data volume, and determine the factors that govern it.
+\end{enumerate}
+
+The original work plan also envisaged an additional direction, examining the effect of data augmentation and synthetic noise on policy robustness, which was not carried out within this study.
+Since both architectures, at all three dataset-size levels, exhibited a very low success rate (on the order of $1\,\%$) with a pronounced and architecture-independent stalling plateau (Section~\ref{sec:rezultati}), varying augmentation and noise would not have changed the basic finding; that direction is therefore listed as future work (Section~\ref{sec:zakljucak}).
+
+\subsection{Contribution}
+\label{subsec:doprinos}
+The contribution of this thesis is threefold.
+First, it provides a systematic experimental study of the limits of two contemporary IL methods on a high-precision task, in a controlled simulation environment and over demonstrations collected by a shared \textit{oracle} policy.
+Second, it analyzes the dependence of performance on dataset size and directly compares the scalability of the \textit{ACT} and \textit{Diffusion Policy} architectures under matched training and evaluation conditions.
+Third, through the distribution of the minimum distance $d_{\min}$ and the lateral offset from the insertion axis, it characterizes the performance plateau of these methods on a millimeter-precision task and identifies the factors that determine it.
+
+\subsection{Thesis Structure}
+\label{subsec:struktura}
+The thesis is organized as follows.
+Chapter~\ref{sec:pregled_literature} provides an overview of the relevant literature on imitation learning, with particular attention to \textit{ACT} and \textit{Diffusion Policy}, as well as related work on the robotic manipulation of deformable objects.
+Chapter~\ref{sec:metodologija} describes the problem formulation, the model architectures, and the data pipeline, including the shared \textit{oracle} policy as the context in which the demonstration dataset is produced.
+Chapter~\ref{sec:eksperimentalna_postava} details the simulation environment, the observation and action spaces, the hyperparameters, and the evaluation metrics.
+Results across all experimental dimensions are presented in Chapter~\ref{sec:rezultati}, and their interpretation and limitations are discussed in Chapter~\ref{sec:diskusija}.
+Chapter~\ref{sec:zakljucak} presents the concluding remarks and directions for future research.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LITERATURE REVIEW %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Literature Review}
+\label{sec:pregled_literature}
+
+\subsection{Imitation Learning and Behavioral Cloning}
+\label{subsec:il_bc}
+
+Imitation learning (IL) is a paradigm in which an agent acquires a policy $\pi$ by mimicking an expert demonstrator, without directly defining a reward function for the environment.
+The simplest form of IL is behavioral cloning (BC), introduced in the context of autonomous navigation in the \textit{ALVINN} system~\cite{pomerleau1989alvinn}.
+In the BC formulation, the policy is trained via supervised learning on a dataset of demonstrations $\mathcal{D} = \{(\mathbf{o}_t, \mathbf{a}_t)\}_{t=1}^{T}$:
+
+\begin{equation}
+    \pi^* = \arg\min_\pi \;\mathbb{E}_{(\mathbf{o},\,\mathbf{a})\,\sim\,\mathcal{D}}\bigl[\mathcal{L}\bigl(\pi(\mathbf{o}),\,\mathbf{a}\bigr)\bigr],
+    \label{eq:bc_objective}
+\end{equation}
+
+\noindent where $\mathbf{o}$ denotes the observation, $\mathbf{a}$ the expert's action, and $\mathcal{L}$ the criterion loss function.
+
+A key limitation of BC is the problem of error accumulation: small deviations in predicted actions compound over time and drive the agent into states not covered by the demonstration dataset, for which the policy has learned no recovery or re-orientation behavior.
+This phenomenon, known as distribution shift, was formalized mathematically by Ross et al.~\cite{ross2011dagger}, who in the same paper proposed the \textit{DAgger} (\textit{Dataset Aggregation}) algorithm, which iteratively enriches the demonstration dataset with states encountered during rollouts of the trained agent.
+A comprehensive study by Mandlekar et al.~\cite{mandlekar2021robomimic} on the \textit{Robomimic} benchmark suite showed that BC performance in robotic manipulation is decisively influenced by the quality and state-space coverage of the demonstrations, rather than by model architecture alone.
+In a similar vein, Belkhale et al.~\cite{belkhale2023dataquality} show that the volume and quality of the demonstration dataset often determine the upper bound of performance more than the choice of algorithm itself, which directly motivates the question of how many demonstrations are actually needed for an acceptable success rate (objective G1).
+
+\subsection{Action Chunking with Transformers (\textit{ACT})}
+\label{subsec:act}
+
+\textit{ACT} is an imitation-learning method proposed by Zhao et al.~\cite{zhao2023act} for precise bimanual manipulation tasks.
+Its central contribution is the concept of action chunking: instead of predicting a single action at each time step, the policy predicts a chunk of $k$ consecutive actions $(\mathbf{a}_t, \mathbf{a}_{t+1}, \ldots, \mathbf{a}_{t+k-1})$.
+The effective task horizon is thereby reduced by a factor of $k$, which directly mitigates the problem of error accumulation~\cite{ross2011dagger}, since the policy makes only $\lceil T/k \rceil$ independent decisions instead of $T$.
+
+The \textit{ACT} architecture combines a conditional variational autoencoder (\textit{CVAE}) with an encoder–decoder transformer~\cite{vaswani2017attention} (Figure~\ref{fig:act_arch}):
+
+\begin{itemize}
+    \item \textbf{\textit{CVAE} encoder} (active only during training): takes the action sequence from the demonstration and the current joint positions, and compresses them into a latent variable $\mathbf{z} \sim \mathcal{N}(\boldsymbol{\mu}, \mathrm{diag}(\boldsymbol{\sigma}^2))$.
+    The role of the \textit{CVAE} is to model multimodality in the demonstrations, whereby different execution styles for the same task are encoded into different values of $\mathbf{z}$.
+    At inference time, the \textit{CVAE} encoder is discarded, and the latent vector $\mathbf{z}$ is set to zero.
+    \item \textbf{Transformer decoder}: takes the visual features of $N$ RGB cameras, extracted by a visual backbone (here \textit{ResNet-18}~\cite{he2016resnet}), together with the joint positions and $\mathbf{z}$, and, via a cross-attention mechanism that relates the predicted actions to the relevant visual features, generates the predicted action chunk.
+    The decoder design is based on the \textit{DETR}~\cite{carion2020detr} architecture, with learned positional codes serving as query vectors.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{act_arhitektura}
+    \caption[Architecture of the \textit{ACT} policy]{Architecture of the \textit{ACT} policy: the \textit{CVAE} encoder (left) compresses the action sequence and joint positions into a latent variable $\mathbf{z}$, while the transformer encoder–decoder (right) predicts the action sequence from camera images, joint positions, and $\mathbf{z}$. Reproduced from~\cite{zhao2023act}.}
+    \label{fig:act_arch}
+\end{figure}
+
+The training loss combines an $L_1$ reconstruction error with KL regularization:
+
+\begin{equation}
+    \mathcal{L}_{\mathrm{ACT}}
+    = \mathbb{E}\bigl[\|\hat{\mathbf{a}} - \mathbf{a}\|_1\bigr]
+    + \beta \cdot D_{\mathrm{KL}}\!\bigl(\mathcal{N}(\boldsymbol{\mu},\,\boldsymbol{\sigma}^2\mathbf{I})\,\|\,\mathcal{N}(\mathbf{0},\,\mathbf{I})\bigr),
+    \label{eq:act_loss}
+\end{equation}
+
+\noindent where $\beta$ is a hyperparameter (default $\beta = 10$) that balances prediction accuracy against regularization of the latent space.
+
+To smooth motion when action chunks overlap, \textit{ACT} optionally applies temporal ensembling: predictions for the same time step from multiple consecutive policy queries are combined using exponential weights $w_i = e^{-m\cdot i}$.
+On precise bimanual manipulation tasks in the physical world, \textit{ACT} achieves a success rate of $80$–$96\,\%$~\cite{zhao2023act}, significantly outperforming the baseline methods \textit{BC-ConvMLP}, \textit{BeT}, and \textit{VINN}.
+An ablation study in the same paper showed that simply increasing the chunk size from $k{=}1$ to $k{=}100$ improves the success rate from $1\,\%$ to $44\,\%$ on a representative bimanual manipulation task.
+
+\subsection{Diffusion Policy (\textit{DP})}
+\label{subsec:dp}
+
+\textit{Diffusion Policy} (\textit{DP}) is a policy-learning method introduced by Chi et al.~\cite{chi2023diffusionpolicy}, based on denoising diffusion probabilistic models (\textit{DDPM})~\cite{ho2020ddpm} applied to the action space of a robotic policy.
+The key idea is to represent the conditional action distribution $p(\mathbf{A}_t \mid \mathbf{O}_t)$ through an iterative denoising procedure:
+
+\begin{equation}
+    \mathbf{x}^{(k-1)} = \alpha\!\left(\mathbf{x}^{(k)} - \gamma\,\boldsymbol{\epsilon}_\theta\!\bigl(\mathbf{x}^{(k)},\,k,\,\mathbf{O}_t\bigr)\right) + \boldsymbol{\eta}, \quad \boldsymbol{\eta} \sim \mathcal{N}(\mathbf{0},\,\sigma^2\mathbf{I}),
+    \label{eq:dp_denoising}
+\end{equation}
+
+\noindent where $\mathbf{x}^{(K)}$ represents initial Gaussian noise, and $\boldsymbol{\epsilon}_\theta$ is a network trained to predict the noise conditioned on the observation $\mathbf{O}_t$.
+The procedure gradually turns random noise into a coherent action plan over $K$ denoising steps.
+By applying the \textit{DDIM}~\cite{song2021ddim} scheme, the number of required steps is reduced from 100 to as few as 10, achieving an inference latency below $0.1$\,s when the policy is run on a GPU.
+
+\textit{DP} also predicts sequences of actions ($T_p$ steps), but executes only $T_a < T_p$ of them before the policy is queried again, striking a balance between long-horizon planning and rapid reaction to the current observation.
+Figure~\ref{fig:dp_arch} shows the general formulation of the method and its two proposed architectural variants:
+
+\begin{itemize}
+    \item \textbf{\textit{Conv-DP}}: 1D temporal convolutions, with conditioning on the observation achieved via \textit{FiLM} modulation (\textit{Feature-wise Linear Modulation})~\cite{perez2018film}. \textit{FiLM} multiplies each network feature, depending on the condition, by a learned factor and adds a learned offset (an affine transformation of the form $a\mathbf{x}+b$, applied per channel). This variant is reliable across a broad range of tasks.
+    \item \textbf{\textit{Trans-DP}}: transformer decoder blocks with causal attention masking; it outperforms \textit{Conv-DP} on tasks with abruptly changing and multimodal actions.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{dp_arhitektura}
+    \caption[Architecture of \textit{Diffusion Policy}]{Architecture of \textit{Diffusion Policy}. \textbf{Left}: the general formulation, where the policy $\boldsymbol{\epsilon}_\theta(\mathbf{O},\mathbf{A},k)$ takes the last $T_o$ observation steps $\mathbf{O}_t$ and, through iterative denoising of a noisy sequence ($\mathbf{A}_t^K\!\to\!\mathbf{A}_t^0$, over $K$ steps), generates actions along the prediction horizon $T_p$, of which the first $T_a$ are executed. \textbf{Middle}: the convolutional variant (\textit{Conv-DP}), where the observation $\mathbf{O}_t$ conditions the Conv1D layers of the denoising network via \textit{FiLM} modulation ($a\,\mathbf{x}+b$). \textbf{Right}: the transformer variant (\textit{Trans-DP}), where the observation embedding enters the cross-attention of each decoder block, with causal attention masking. Reproduced from~\cite{chi2023diffusionpolicy}.}
+    \label{fig:dp_arch}
+\end{figure}
+
+Evaluation on 15 tasks across four benchmark suites (including \textit{Robomimic}~\cite{mandlekar2021robomimic}) showed an average improvement of $46.9\,\%$ over prior BC methods~\cite{chi2023diffusionpolicy}.
+A key advantage of \textit{DP} over deterministic regression policies is its natural ability to model multimodal action distributions: in situations with multiple optimal trajectories, \textit{DP} does not suffer from mode collapse.
+
+\subsection{Robotic Manipulation of Deformable Linear Objects}
+\label{subsec:dlo}
+
+Deformable linear objects (DLOs), such as wires, cables, and similar flexible elements, constitute a distinct and open class of problems in robotic manipulation~\cite{sanchez2018dlo}.
+Unlike rigid bodies, whose configuration is fully determined by six degrees of freedom, the state of a DLO must be described by an infinite-dimensional deformation configuration space.
+Analytical modeling of this dynamics carries a high computational cost and leaves significant unmodeled effects due to friction, material viscoelasticity, and contact with the environment~\cite{sanchez2018dlo}.
+
+Traditional approaches to DLO manipulation have relied on force/torque sensors or on physical models based on Cosserat rod theory~\cite{spillmann2007corde}, with limited applicability under unpredictable deformation conditions.
+Research on robotic insertion has largely addressed the insertion of rigid parts into rigid openings (peg-in-hole); for instance, \textit{InsertionNet}~\cite{spector2021insertionnet} achieves robust connector insertion across multiple tasks by combining visual and force-torque inputs, but under the assumption of a rigid insert geometry.
+The task of inserting a cable into a connector port additionally requires precision on the order of a few millimeters, since any deviation of the end-effector beyond that threshold results in mechanical failure, while the cable itself, unlike a rigid insert, changes shape during contact.
+This combination of unpredictable deformation and required precision makes cable insertion a representative example of a task for which methods that learn a policy directly from demonstrations, such as \textit{ACT} and \textit{Diffusion Policy}, represent a natural alternative to approaches based on an explicit dynamics model.
+
+\subsection{Synthesis of the Review and Positioning of the Thesis}
+\label{subsec:sinteza}
+
+The review presented above points to three findings that guide the rest of this thesis.
+First, within behavioral cloning, the upper bound on performance is often determined by the volume and coverage of the demonstration dataset rather than by the choice of architecture alone~\cite{mandlekar2021robomimic, belkhale2023dataquality}, which makes the question of the required number of demonstrations (G1) methodologically primary.
+Second, \textit{ACT}~\cite{zhao2023act} and \textit{Diffusion Policy}~\cite{chi2023diffusionpolicy} stand out as two leading, yet conceptually different, BC architectures: \textit{ACT} shortens the task horizon through action chunking, whereas \textit{DP} models the multimodality of the action distribution through iterative denoising; both, however, have been validated predominantly on standard benchmark task suites (e.g., \textit{Robomimic}), rather than on insertion tasks with millimeter tolerances.
+Third, the manipulation of deformable linear objects remains an open problem in which learning directly from demonstrations (without an explicit dynamics model) represents a natural alternative, but one in which the required precision and the cable's variable geometry have not yet been systematically examined.
+
+These three findings point to a gap that this thesis addresses: the literature lacks a direct, controlled comparison of \textit{ACT} and \textit{Diffusion Policy} on a high-precision deformable-cable insertion task, as well as an analysis of their dependence on demonstration dataset size and their robustness to augmentation and noise.
+The thesis objectives address precisely this gap: comparing the scalability of the two architectures (G2) and determining the required volume of demonstrations (G1) build on the findings regarding the decisive role of data, while the analysis of the performance plateau (G3) builds on the specific characteristics of DLO insertion presented in Section~\ref{subsec:dlo}; the examination of the effect of augmentation and noise on BC's sensitivity to distribution shift~\cite{ross2011dagger} was originally planned but, for the reasons given in Section~\ref{subsec:ciljevi}, was left to future work.
+The methodology presented in the next chapter operationalizes these objectives through a shared data pipeline and a single evaluation protocol for both policies.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% METHODOLOGY %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Methodology}
+\label{sec:metodologija}
+
+The methodological framework of this thesis comprises four components: collecting demonstrations with a shared \textit{oracle} policy, assembling the demonstration dataset in \textit{LeRobot} format, training the policies via behavioral cloning, and evaluating them in the simulation environment.
+The first two components (the \textit{oracle} policy and dataset assembly) were developed as part of the broader project and are presented here only at the level of the data pipeline, for completeness; the focus of this thesis is on the third and fourth components, namely training and the systematic evaluation of the IL policies.
+A key feature of the setup is information asymmetry: the \textit{oracle} policy has access to the absolute coordinates of the port, whereas the trained policies decide based on observations alone.
+The complete data pipeline is shown in Figure~\ref{fig:pipeline}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        >={Stealth[length=2.4mm]},
+        box/.style={draw, rounded corners, align=center, text width=36mm, minimum height=11mm, fill=blue!5, inner sep=3pt},
+        data/.style={draw, align=center, text width=52mm, minimum height=11mm, fill=orange!12, inner sep=3pt},
+        lbl/.style={font=\footnotesize\itshape}
+    ]
+        % --- Demonstration generation (oracle) ---
+        \node[box] (oracle) {\textbf{\textit{Oracle} planner}\\[1pt]\footnotesize access to port coordinates};
+        \node[box, right=9mm of oracle] (phases) {\textbf{State machine}\\[1pt]\footnotesize APPROACH $\to$ ALIGN $\to$ INSERT};
+        \node[box, right=9mm of phases] (diffik) {\textbf{DiffIK controller}\\[1pt]\footnotesize 6D pose increment $\mathbf{a}_t$};
+
+        \node[box, below=13mm of phases] (sim) {\textbf{Simulation} (\textit{Isaac Lab})\\[1pt]\footnotesize \texttt{AIC-Port-Insertion-v0}};
+
+        \draw[->,thick] (oracle) -- (phases);
+        \draw[->,thick] (phases) -- (diffik);
+        \draw[->,thick] (diffik.south) |- (sim.east);
+        \draw[->,thick] (sim.west) -| node[pos=0.75,left,lbl]{$\mathbf{o}_t$} (oracle.south);
+
+        % --- Writer and demonstration dataset ---
+        \node[box, below=13mm of sim] (writer) {\textbf{\textit{Writer}} (\textit{LeRobot})\\[1pt]\footnotesize stores $(\mathbf{s}_t,\mathbf{a}_t)$ for successful episodes only};
+        \draw[->,thick] (sim) -- node[right,lbl]{success} (writer);
+
+        \node[data, below=10mm of writer] (dataset) {\textbf{Demonstration dataset} $\mathcal{D}$\\[1pt]\footnotesize 3$\times$ RGB video $+$ state (56) $+$ action (6)};
+        \draw[->,thick] (writer) -- (dataset);
+
+        % --- Training ---
+        \node[box, below=10mm of dataset] (train) {\textbf{Policy training} (BC)\\[1pt]\footnotesize ACT / \textit{Diffusion Policy}};
+        \draw[->,thick] (dataset) -- (train);
+
+        % --- Evaluation ---
+        \node[box, below=10mm of train] (eval) {\textbf{Evaluation} (\textit{Isaac Lab})\\[1pt]\footnotesize $\mathrm{SR}$,\; $d_{\min}$};
+        \draw[->,thick] (train) -- node[right,lbl]{no access to port coordinates} (eval);
+    \end{tikzpicture}%
+    }
+    \caption[Data pipeline through the system]{Data pipeline through the system: the \textit{oracle} policy, with access to the port coordinates, generates demonstrations via a state machine and a DiffIK controller; successful episodes are stored in a \textit{LeRobot} demonstration dataset, on which \textit{ACT} and \textit{Diffusion Policy} policies are trained, and which are then evaluated without privileged information.}
+    \label{fig:pipeline}
+\end{figure}
+
+\subsection{Problem Formulation}
+\label{subsec:formulacija}
+
+The task considered in this thesis is autonomous insertion of a cable into a connector port in a simulation environment with a six-axis UR5e robot.
+The policy controls the robot at a frequency of $30$\,Hz and, at each discrete time step $t$, receives an observation $\mathbf{o}_t$ and determines an action $\mathbf{a}_t$.
+
+\paragraph{Observation space.}
+The observation at time $t$ consists of a visual and a proprioceptive component:
+
+\begin{equation}
+    \mathbf{o}_t = \bigl(
+        \mathbf{I}_t^{c},\;
+        \mathbf{I}_t^{l},\;
+        \mathbf{I}_t^{r},\;
+        \mathbf{s}_t
+    \bigr),
+    \label{eq:obs_space}
+\end{equation}
+
+\noindent where $\mathbf{I}_t^{c},\,\mathbf{I}_t^{l},\,\mathbf{I}_t^{r} \in \mathbb{R}^{H \times W \times 3}$ denote the RGB images from the center, left, and right cameras, and $\mathbf{s}_t \in \mathbb{R}^{56}$ is the proprioceptive state vector obtained by concatenating the following quantities (all expressed in the robot's base frame):
+
+\begin{itemize}
+    \item $\mathbf{q}_t,\,\dot{\mathbf{q}}_t,\,\boldsymbol{\tau}_t \in \mathbb{R}^{6}$: positions, velocities, and torques of the six joints of the robotic arm,
+    \item $\mathbf{p}_t^{\mathrm{tcp}} \in \mathbb{R}^{3}$, $\mathbf{r}_t^{\mathrm{tcp}} \in \mathbb{R}^{4}$: position and orientation (quaternion) of the tool center point (TCP),
+    \item $\mathbf{p}_t^{\mathrm{eef}} \in \mathbb{R}^{3}$, $\mathbf{r}_t^{\mathrm{eef}} \in \mathbb{R}^{4}$: position and orientation of the gripper's reference frame,
+    \item $\mathbf{v}_t^{\mathrm{tcp}},\,\boldsymbol{\omega}_t^{\mathrm{tcp}},\,\mathbf{v}_t^{\mathrm{eef}},\,\boldsymbol{\omega}_t^{\mathrm{eef}} \in \mathbb{R}^{3}$: linear and angular velocities of the TCP and the gripper,
+    \item $\mathbf{w}_t \in \mathbb{R}^{6}$: force and torque at the gripper's wrist joint (wrist wrench),
+    \item $\mathbf{a}_{t-1} \in \mathbb{R}^{6}$: the action applied at the previous time step.
+\end{itemize}
+
+A key constraint that preserves the task's realism is that the policy never receives the absolute coordinates of the target port.
+That information is available exclusively to the \textit{oracle} policy used for generating the demonstration dataset $\mathcal{D}$.
+
+\paragraph{Action space.}
+The policy's action at each time step is a Cartesian-space pose increment of the TCP, expressed as a six-dimensional vector:
+
+\begin{equation}
+    \mathbf{a}_t = \bigl(\Delta\mathbf{p}_t,\; \Delta\boldsymbol{\theta}_t\bigr) \in \mathbb{R}^6,
+    \label{eq:action_space}
+\end{equation}
+
+\noindent where $\Delta\mathbf{p}_t \in \mathbb{R}^3$ denotes the translational increment and $\Delta\boldsymbol{\theta}_t \in \mathbb{R}^3$ the rotational increment in axis–angle form.
+The policy output, in the range $[-1,\,1]$, is scaled before being passed to the controller, limiting the per-step translational increment to $1.5$\,cm and the rotational increment to $0.025$\,rad per axis.
+The scaled increment is passed to a controller based on differential inverse kinematics (DiffIK), which uses the damped least squares (DLS) method to compute the corresponding target joint positions of the robot.
+The gripper remains closed throughout the task, so the action does not include a control variable for the gripper fingers.
+
+\paragraph{Behavioral cloning formulation.}
+The learning task is formulated within the behavioral cloning framework~\eqref{eq:bc_objective}: the policy $\pi_\theta$ is trained on a dataset of demonstrations $\mathcal{D} = \{(\mathbf{o}_t,\,\mathbf{a}_t)\}_{t=1}^{T}$ generated by the \textit{oracle} policy, via supervised minimization of the predicted-action error.
+Both architectural variants considered in this thesis, \textit{ACT} and \textit{Diffusion Policy}, are trained within an identical BC framework on the shared demonstration dataset, ensuring the comparability of the results.
+
+\paragraph{Evaluation metrics.}
+Policy performance is measured using two metrics.
+The primary one is the binary success rate:
+
+\begin{equation}
+    \mathrm{SR} = \frac{1}{N}\sum_{i=1}^{N}
+        \mathbf{1}\bigl[\text{episode } i \text{ successful}\bigr],
+    \label{eq:success_rate}
+\end{equation}
+
+\noindent where $N$ denotes the total number of evaluation episodes.
+An episode is considered successful if the insertion tip reaches the target pose, with a position error no greater than $3$\,mm and an angular error no greater than $4^\circ$, and holds that pose for at least $0.5$\,s, thereby excluding transient contacts that do not constitute an actual insertion.
+The secondary metric is the minimum Euclidean distance of the insertion tip from the target position during the episode:
+
+\begin{equation}
+    d_{\min} = \min_{t \,\in\, [1,\,T]} \bigl\|\mathbf{p}_t^{\mathrm{tip}} - \mathbf{p}^*\bigr\|_2,
+    \label{eq:d_min}
+\end{equation}
+
+\noindent where $\mathbf{p}_t^{\mathrm{tip}} \in \mathbb{R}^3$ denotes the position of the insertion tip at time $t$, and $\mathbf{p}^* \in \mathbb{R}^3$ the target insertion position.
+The metric $d_{\min}$ enables the quantification of precision error even in unsuccessful episodes, providing a finer view of the performance level beyond the binary criterion~\eqref{eq:success_rate}.
+
+\subsection{Implementation of the \textit{ACT} Policy}
+\label{subsec:act_impl}
+
+The \textit{ACT} architecture, described in Section~\ref{subsec:act}, is instantiated in this thesis using the implementation from the \textit{LeRobot} library.
+The policy receives the observation $\mathbf{o}_t$ from~\eqref{eq:obs_space} and predicts a chunk of $k$ consecutive actions in the space~\eqref{eq:action_space}, as shown in Figure~\ref{fig:act_io}.
+
+The visual part of the observation, the images from the three cameras, is encoded by a \textit{ResNet-18} backbone, whose output forms a set of spatial tokens for the transformer decoder.
+The proprioceptive vector $\mathbf{s}_t$ is projected by a linear layer into a separate input token.
+The \textit{CVAE} encoder is active only during training and models the multimodality of the demonstrations through the latent variable $\mathbf{z}$, while at inference time $\mathbf{z} = \mathbf{0}$ is used.
+Training is carried out by minimizing the combined loss function~\eqref{eq:act_loss}.
+
+As an implementation detail, alongside the policy's main output, an auxiliary head for task-phase classification is retained: a linear layer over the encoder's averaged representation predicts the current execution phase (APPROACH, ALIGN, or INSERT).
+It is trained with cross-entropy (CE) as a low-weight ($0.1$) auxiliary loss and has no effect on the policy output at inference time.
+
+The motivation for this auxiliary head lies in the structure of the task: insertion naturally decomposes into the state-machine phases APPROACH\,$\to$\,ALIGN\,$\to$\,INSERT, and the \textit{oracle} policy generates demonstrations precisely within that structure, so phase labels are available from the demonstration dataset at no extra cost.
+While the main behavioral-cloning loss provides relatively weak supervision for the visual encoder, phase classification introduces a denser and semantically clearer signal that steers the encoder toward task-relevant features (proximity to the port, degree of alignment, contact), the same features also needed by the main action-prediction task.
+This is expected to yield a better-structured representation and mild regularization against shortcut learning, and since the head is discarded at inference time, its entire effect is realized indirectly, through the encoder's learned features.
+Because the weight of the auxiliary term is deliberately small ($0.1$), it steers the representation without taking over optimization from the main objective; its isolated contribution can be quantified via ablation (training with and without the auxiliary head under otherwise identical conditions).
+
+To increase robustness to variations in lighting and camera position, photometric and geometric augmentations are applied to the input images during training.
+At inference time, the policy uses temporal ensembling, whereby overlapping predictions from action chunks are combined into a smooth control sequence.
+Specific hyperparameter values (chunk size $k$, weight $\beta$, learning rate, and augmentation parameters) are given in Section~\ref{sec:eksperimentalna_postava}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        >={Stealth[length=2.4mm]},
+        inp/.style={draw, rounded corners, align=center, minimum height=10mm, minimum width=20mm, fill=blue!5, inner sep=4pt},
+        enc/.style={draw, rounded corners, align=center, minimum height=10mm, minimum width=20mm, fill=green!8, inner sep=4pt},
+        pol/.style={draw, rounded corners, align=center, minimum height=24mm, minimum width=30mm, fill=orange!12, inner sep=5pt},
+        outp/.style={draw, rounded corners, align=center, minimum height=12mm, fill=blue!5, inner sep=4pt},
+        aux/.style={draw, dashed, rounded corners, align=center, minimum height=9mm, fill=black!5, inner sep=4pt},
+        lbl/.style={font=\footnotesize\itshape}
+    ]
+        % --- Inputs ---
+        \node[inp] (imgs) {3$\times$ RGB\\[1pt]$\mathbf{I}^{c},\mathbf{I}^{l},\mathbf{I}^{r}$};
+        \node[inp, below=12mm of imgs] (state) {state\\[1pt]$\mathbf{s}_t\!\in\!\mathbb{R}^{56}$};
+        \node[enc, right=14mm of imgs] (resnet) {\textit{ResNet-18}};
+        \node[enc, right=14mm of state] (proj) {linear\\[1pt]layer};
+        \draw[->,thick] (imgs) -- (resnet);
+        \draw[->,thick] (state) -- (proj);
+
+        % --- Policy ---
+        \node[pol, right=22mm of $(resnet)!0.5!(proj)$] (act) {ACT\\[2pt]\footnotesize transformer\\[1pt]\footnotesize encoder--decoder};
+        \draw[->,thick] (resnet) -- (act.west |- resnet);
+        \draw[->,thick] (proj) -- (act.west |- proj);
+        % latent variable z
+        \node[inp, above=12mm of act, minimum width=46mm] (z) {$\mathbf{z}$\\[1pt]\footnotesize CVAE (training), $\mathbf{0}$ (inference)};
+        \draw[->,thick] (z) -- (act);
+
+        % --- Output ---
+        \node[outp, right=22mm of act] (blk) {chunk of $k$ actions\\[1pt]$\mathbf{a}_t,\ldots,\mathbf{a}_{t+k-1}\!\in\!\mathbb{R}^{6}$};
+        \draw[->,thick] (act) -- (blk);
+
+        % --- Auxiliary phase head (training only) ---
+        \node[aux, below=13mm of act, text width=44mm] (phase) {\textbf{training only:} auxiliary phase-classification head\\ \{APPROACH, ALIGN, INSERT\}\\[1pt]\footnotesize loss $0.1\cdot$CE, target from the state machine};
+        \draw[->,thick,dashed] (act.south) -- (phase.north);
+    \end{tikzpicture}%
+    }
+    \caption[Input-output diagram of the \textit{ACT} policy]{Input--output diagram of the \textit{ACT} policy used in this thesis: images from the three cameras (\textit{ResNet-18}) and the proprioceptive vector $\mathbf{s}_t$ (linear layer), together with the latent variable $\mathbf{z}$, feed into a transformer encoder--decoder that predicts a chunk of $k$ actions. Shown dashed is the auxiliary phase-classification head, active only during training (loss $0.1\cdot$CE), whose targets (APPROACH/ALIGN/INSERT) come from the \textit{oracle} policy's state machine. At inference time $\mathbf{z}=\mathbf{0}$ and temporal ensembling is applied.}
+    \label{fig:act_io}
+\end{figure}
+
+\subsection{Implementation of the Diffusion Policy}
+\label{subsec:dp_impl}
+
+\textit{Diffusion Policy} is likewise instantiated within the \textit{LeRobot} library, on the same demonstration dataset $\mathcal{D}$ and with an identical observation space~\eqref{eq:obs_space} and action space~\eqref{eq:action_space} as \textit{ACT} (Figure~\ref{fig:dp_arh}), ensuring the comparability of the two methods.
+
+The convolutional variant (\textit{Conv-DP}) was used: the denoising network is based on a one-dimensional \textit{U-Net}~\cite{ronneberger2015unet}, with conditioning on the observation achieved via \textit{FiLM} modulation.
+Images from the three cameras are encoded by a \textit{ResNet-18} backbone, and the resulting visual descriptors, together with the proprioceptive vector $\mathbf{s}_t$, are combined into an observation conditioning vector $\mathbf{O}_t$.
+The network $\boldsymbol{\epsilon}_\theta$ is trained to predict the noise added to the action sequence, in accordance with~\eqref{eq:dp_denoising}, by minimizing the mean squared error of the predicted noise.
+For the same implementation reasons, the same auxiliary task-phase classification head is retained in this policy as well, with an identical auxiliary-loss weight ($0.1$) over the observation conditioning vector, for consistency between the two methods' setups.
+The detailed data flow through the network (from observation encoding, through the \textit{FiLM}-conditioned \textit{U-Net}, to iterative denoising and receding-horizon execution) is shown in Figure~\ref{fig:dp_arh}.
+
+At inference time, the action sequence is generated by iterative denoising from Gaussian noise, conditioned on the current observation, using the \textit{DDPM} scheme with $100$ denoising steps.
+The policy predicts a sequence of $T_p$ steps and executes the first $T_a < T_p$ of them before being queried again (receding horizon).
+Hyperparameter values (horizons $T_p$ and $T_a$, number of denoising steps, learning rate) are given in Section~\ref{sec:eksperimentalna_postava}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        node distance=13mm,
+        >={Stealth[length=2.4mm]},
+        io/.style={draw, rounded corners, align=center, minimum height=10mm, fill=blue!5, inner sep=4pt},
+        enc/.style={draw, rounded corners, align=center, minimum height=12mm, fill=green!8, inner sep=4pt},
+        core/.style={draw, rounded corners, align=center, minimum height=17mm, minimum width=30mm, fill=orange!14, inner sep=5pt},
+        aux/.style={draw, dashed, rounded corners, align=center, minimum height=9mm, fill=black!5, inner sep=4pt},
+        lbl/.style={font=\footnotesize\itshape},
+        llbl/.style={font=\footnotesize\itshape, fill=white, inner sep=1.5pt}
+    ]
+        % --- Inputs (n_obs = 2) ---
+        \node[io] (cam) {3$\times$ RGB cameras\\[1pt]\footnotesize 224$\times$224\\[1pt]\footnotesize (center/left/right)};
+        \node[io, below=9mm of cam] (state) {state\\[1pt]$\mathbf{s}_t\!\in\!\mathbb{R}^{56}$};
+        \node[lbl, above=1mm of cam] (obslbl) {$n_{\mathrm{obs}}=2$ steps};
+        % --- Visual feature encoder ---
+        \node[enc, right=10mm of cam] (vis) {\textit{Random crop} 216$^2$\\ \textit{ResNet-18} (shared)\\ \textit{Spatial Softmax}\\ $\to$ 32 keypoints};
+        % --- Conditioning vector ---
+        \node[io, right=11mm of vis, minimum height=26mm, text width=17mm] (cond) {conditioning vector $\mathbf{O}_t$};
+        % --- Core: 1D \textit{U-Net} ---
+        \node[core, right=16mm of cond] (unet) {1D \textit{U-Net} $\boldsymbol{\epsilon}_\theta$\\[2pt]\footnotesize \texttt{down\_dims}\\[1pt]\footnotesize [512,\,1024,\,2048]\\[2pt]\footnotesize FiLM conditioning};
+        \node[io, above=9mm of unet] (time) {step $t$ $\to$\\ sinusoidal\\ embedding (128)};
+        \node[io, below=16mm of unet, text width=26mm] (noisy) {noisy sequence $\mathbf{a}_t$\\[1pt]\footnotesize (16$\times$6)};
+        % --- Network output ---
+        \node[io, right=14mm of unet] (eps) {predicted\\ noise $\hat{\boldsymbol{\epsilon}}$};
+        % --- Training: loss ---
+        \node[aux, above=9mm of eps, text width=36mm] (loss) {\textbf{training:} loss\\ MSE$(\boldsymbol{\epsilon},\hat{\boldsymbol{\epsilon}})\;+\;0.1\cdot$CE(phase)};
+        % --- Auxiliary phase head (above the conditioning vector, training only) ---
+        \node[aux, above=9mm of cond, text width=32mm] (phase) {\textbf{training:} auxiliary phase head\\ \{APPROACH, ALIGN, INSERT\}};
+        % --- Inference: clean sequence, execution ---
+        \node[io, right=13mm of eps] (clean) {clean sequence\\ 16 actions\\[1pt]\footnotesize ($T_p$)};
+        \node[io, below=9mm of clean, text width=24mm] (exec) {execute first\\ $T_a=8$ actions};
+
+        % --- Edges ---
+        \draw[->,thick] (cam) -- (vis);
+        \draw[->,thick] (vis) -- (cond);
+        \draw[->,thick] (state.east) -| (cond.south);
+        \draw[->,thick] (cond) -- node[above,lbl]{FiLM} (unet);
+        \draw[->,thick] (time) -- (unet);
+        \draw[->,thick] (noisy) -- (unet);
+        \draw[->,thick] (unet) -- (eps);
+        \draw[->,thick] (eps) -- (clean);
+        \draw[->,thick] (clean) -- (exec);
+        \draw[->,thick,dashed] (eps) -- (loss);
+        \draw[->,thick,dashed] (cond) -- (phase);
+        % denoising loop (inference): eps -> DDPM step -> back to a_t
+        \draw[->,thick] (eps.south) .. controls +(0,-1.7) and +(1.7,0) ..
+            node[llbl,pos=0.55]{\textbf{inference:} DDPM $\times100$} (noisy.east);
+        % receding horizon: back to a new observation (outermost arc)
+        \draw[->,thick] (exec.south) .. controls +(0,-3.3) and +(0,-3.3) ..
+            node[llbl,pos=0.5]{receding horizon: new observation} (state.south);
+    \end{tikzpicture}%
+    }
+    \caption[Detailed architecture of \textit{Diffusion Policy}]{Detailed architecture and data flow of the \textit{Diffusion Policy} used in this thesis. Images from the three cameras and the proprioceptive state (for $n_{\mathrm{obs}}=2$ steps) are encoded by a shared \textit{ResNet-18} backbone with spatial softmax (32 keypoints) into a conditioning vector $\mathbf{O}_t$. The denoising network ($1$D \textit{U-Net} $\boldsymbol{\epsilon}_\theta$) is conditioned via \textit{FiLM} modulation from $\mathbf{O}_t$ and a sinusoidal embedding of the diffusion step $t$, and predicts the noise $\hat{\boldsymbol{\epsilon}}$ added to the noisy action sequence $\mathbf{a}_t$. During training, the mean squared error of the predicted noise is minimized together with the auxiliary phase loss; at inference, the procedure is repeated $100$ times (\textit{DDPM}) to generate a sequence of $T_p=16$ actions from pure noise, of which the first $T_a=8$ are executed (receding horizon).}
+    \label{fig:dp_arh}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% EXPERIMENTAL SETUP %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Experimental Setup}
+\label{sec:eksperimentalna_postava}
+
+This chapter describes the simulation environment, the sensor and controller configuration, the training hyperparameters of both policies, and the evaluation protocol.
+The goal is for the setup to be described in sufficient detail to enable reproduction of the results.
+
+\subsection{Simulation Environment}
+\label{subsec:sim_okruzenje}
+
+All experiments were carried out in the \textit{Isaac Lab} simulator, built on top of the NVIDIA \textit{Isaac Sim} platform, within a task registered under the identifier \texttt{AIC-Port-Insertion-v0}.
+The task is implemented as a manager-based environment, in which the scene, observations, actions, events, and episode-termination conditions are defined by separate configuration modules.
+
+The robot is a six-axis UR5e, mounted with a $180^\circ$ rotation about the vertical axis of the work surface; as a result, proprioceptive quantities are expressed in the robot's base (root) frame, which corresponds to what the robot "sees" via forward kinematics.
+Physics simulation runs with a step of $\Delta t_{\mathrm{sim}} = 1/120$\,s, while the control loop is invoked every fourth physics step (decimation factor $4$), giving an effective policy frequency of $30$\,Hz.
+The maximum episode duration is $120$\,s, i.e., up to $3600$ control steps.
+The scene is illuminated by a dome light whose intensity and position are randomized between episodes (domain randomization), for robustness to lighting conditions.
+
+\subsection{Sensors, Observations, and Actions}
+\label{subsec:senzori}
+
+The visual observation consists of three RGB cameras (center, left, and right), implemented as \texttt{TiledCamera} instances with a pinhole projection model, a resolution of $224 \times 224$ pixels, and a focal length of $22.48$\,mm.
+Images are passed to the policy in their native 8-bit format (without environment-level normalization).
+The proprioceptive vector $\mathbf{s}_t \in \mathbb{R}^{56}$ and the action space $\mathbf{a}_t \in \mathbb{R}^{6}$ are defined in Section~\ref{subsec:formulacija}; the policy output, in the range $[-1,\,1]$, is scaled to at most $1.5$\,cm of translation and $0.025$\,rad of rotation per control step.
+
+In addition to the observation group available to the policy, the environment defines a privileged (cheatcode) group containing the absolute coordinates of the port's entrance and socket, as well as the insertion fraction.
+This group is used exclusively by the \textit{oracle} policy when generating demonstrations and is not available to the trained policies during evaluation, which implements the information asymmetry described above.
+
+\subsection{Demonstration Dataset}
+\label{subsec:skup_demonstracija}
+
+The demonstration dataset was generated by the \textit{oracle} policy from Chapter~\ref{sec:metodologija} (Figure~\ref{fig:pipeline}), with only successful episodes being written to the dataset.
+The data are organized in \textit{LeRobot} format (version v3.0): proprioceptive states, actions, and phase labels are stored in \texttt{parquet} files, while the three camera streams are stored as video recordings.
+The main characteristics of the dataset, relevant for reproducing the experiments, are summarized in Table~\ref{tab:dataset}.
+
+\begin{table}[htbp]
+    \caption{Main characteristics of the demonstration dataset.}
+    \label{tab:dataset}
+    \centering
+    \begin{tabular}{l c}
+        \toprule
+        Characteristic & Value \\
+        \midrule
+        Dataset format & LeRobot v3.0 \\
+        Number of episodes (successful only) & $30\,290$ \\
+        Total number of frames & $8\,183\,171$ \\
+        Sampling frequency & $30$\,Hz \\
+        Average episode length & $\approx 270$ frames ($\approx 9$\,s) \\
+        Visual observations & 3 RGB cameras, $224\times 224$ (AV1 codec) \\
+        Proprioceptive state & $\mathbf{s}_t \in \mathbb{R}^{56}$ \\
+        Action & $\mathbf{a}_t \in \mathbb{R}^{6}$ \\
+        Phase annotation & 3 classes (APPROACH/ALIGN/INSERT) \\
+        Size on disk & $\approx 47$\,GB \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Training Hyperparameters}
+\label{subsec:hiperparametri}
+
+Both policies were trained within the \textit{LeRobot} library, on the shared demonstration dataset and with identical observation and action spaces.
+The \textit{ACT} policy hyperparameters are given in Table~\ref{tab:act_hparams}, and those of \textit{Diffusion Policy} in Table~\ref{tab:dp_hparams}.
+
+\begin{table}[htbp]
+    \caption{\textit{ACT} policy hyperparameters. The number of training steps is matched to $\approx 4$ epochs for each dataset size ($N_{\mathrm{demo}}=1\,000/10\,000/30\,290$).}
+    \label{tab:act_hparams}
+    \centering
+    \begin{tabular}{l c}
+        \toprule
+        Hyperparameter & Value \\
+        \midrule
+        Visual backbone & ResNet-18 \\
+        Action chunk size $k$ & 100 \\
+        KL term weight $\beta$ & 10 \\
+        Model dimension & 512 \\
+        Number of attention heads & 8 \\
+        Encoder / decoder layers & 4 / 1 \\
+        Temporal ensembling (inference) & yes ($\alpha = 0.01$) \\
+        Auxiliary phase-loss weight & $0.1$ \\
+        Optimizer & \textit{AdamW} \\
+        Learning rate (head / backbone) & $3\cdot 10^{-5}$ / $1\cdot 10^{-5}$ \\
+        Batch size & 64 \\
+        Number of training steps ($1$k/$10$k/$30$k) & $17$k / $169$k / $512$k \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+    \caption{\textit{Diffusion Policy} hyperparameters. The medium and full datasets ($10\,000$/$30\,290$) were trained for $\approx 1.56$ epochs, while the pilot ($1\,000$) was trained for fewer steps ($\approx 0.6$ epochs, batch $32$).}
+    \label{tab:dp_hparams}
+    \centering
+    \begin{tabular}{l c}
+        \toprule
+        Hyperparameter & Value \\
+        \midrule
+        Visual backbone & ResNet-18 \\
+        Denoising network architecture & 1D U-Net \\
+        Observation conditioning & FiLM \\
+        Number of observation steps $n_{\mathrm{obs}}$ & 2 \\
+        Prediction horizon $T_p$ & 16 \\
+        Execution horizon $T_a$ & 8 \\
+        Random crop & $216 \times 216$ \\
+        Noise schedule & \texttt{squaredcos\_cap\_v2} \\
+        Prediction target & noise ($\epsilon$) \\
+        Number of diffusion steps (training) & 100 \\
+        Inference noise schedule & DDPM, 100 steps \\
+        Auxiliary phase-loss weight & $0.1$ \\
+        Optimizer & \textit{Adam} ($\beta_1{=}0.95$, $\beta_2{=}0.999$) \\
+        Learning rate & $1\cdot 10^{-4}$ (cosine schedule) \\
+        Weight decay & $1\cdot 10^{-6}$ \\
+        Batch size & 64 ($32$ for the pilot) \\
+        Number of training steps ($1$k/$10$k/$30$k) & $5$k / $66$k / $200$k \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Compute Resources and Training Cost}
+\label{subsec:racunarski_resursi}
+
+All training runs were performed on a single workstation with an NVIDIA GeForce RTX 5090 GPU ($32$\,GB VRAM) and an AMD Ryzen~9 9950X CPU, with video-demonstration decoding handled by \texttt{torchcodec} ($8$–$16$ worker threads for data loading).
+For reproducibility, all experiments were run inside a Docker container; the versions of the key software and libraries used in the experiments are listed in Table~\ref{tab:sw_versions}.
+Table~\ref{tab:compute} summarizes the training cost per configuration.
+\textit{Diffusion Policy} nearly saturates the GPU (average utilization $\approx 97\,\%$), whereas \textit{ACT}, due to the CPU-side photometric and geometric image augmentation, alternately saturates and starves the GPU (average utilization $\approx 66\,\%$); this pattern is shown in Figure~\ref{fig:compute}.
+Peak VRAM usage was $\approx 26$ of $32$\,GB.
+
+\begin{table}[htbp]
+    \caption{Versions of the key software and libraries used in the experiments.}
+    \label{tab:sw_versions}
+    \centering
+    \begin{tabular}{l c}
+        \toprule
+        Software / library & Version \\
+        \midrule
+        Isaac Sim & 5.1.0 \\
+        Isaac Lab & 0.54.3 \\
+        Python & 3.11.13 \\
+        PyTorch & 2.7.0 (CUDA 12.8) \\
+        torchvision & 0.22.0 \\
+        torchcodec & 0.4.0 \\
+        LeRobot & 0.4.4 \\
+        diffusers & 0.35.2 \\
+        Gymnasium & 1.2.1 \\
+        NumPy & 1.26.4 \\
+        NVIDIA driver & 580.159.03 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+    \caption[Training cost per configuration]{Training cost per configuration (RTX 5090). The number of steps is matched to the number of epochs over the dataset; throughput is measured as the average number of optimization steps per second.}
+    \label{tab:compute}
+    \centering
+    \begin{tabular}{l c c c c}
+        \toprule
+        Configuration & Steps & Epochs & Duration & Throughput [step/s] \\
+        \midrule
+        ACT $1\,000$  & $17$k  & $\approx 4$    & $0.8$\,h  & $6.2$ \\
+        ACT $10\,000$ & $169$k & $\approx 4$    & $6.4$\,h  & $7.3$ \\
+        ACT $30\,290$ & $512$k & $\approx 4$    & $19.6$\,h & $7.3$ \\
+        DP $1\,000$   & $5$k   & $\approx 0.6$ & $0.4$\,h  & $3.8$ \\
+        DP $10\,000$  & $66$k  & $\approx 1.6$ & $2.8$\,h  & $6.5$ \\
+        DP $30\,290$  & $200$k & $\approx 1.6$ & $8.0$\,h  & $6.9$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\linewidth]{images/rez_compute_en.pdf}
+    \caption[GPU utilization during training]{Average GPU utilization during training on the full dataset. \textit{Diffusion Policy} (no augmentation) keeps the GPU saturated ($\approx 97\,\%$), while \textit{ACT} (with CPU-side augmentation) is limited by decoding and augmentation throughput ($\approx 66\,\%$).}
+    \label{fig:compute}
+\end{figure}
+
+\subsection{Evaluation Protocol}
+\label{subsec:protokol}
+
+Each trained model is evaluated on $N = 50$ independent episodes with random initial conditions, without access to the privileged port coordinates.
+Performance is expressed via the success rate~\eqref{eq:success_rate} and the minimum distance of the insertion tip from the target~\eqref{eq:d_min}.
+An episode is considered successful when the insertion tip maintains a position error below $3$\,mm and an angular error below $4^\circ$ for at least $0.5$\,s; an episode is marked as failed upon timeout or when the robot remains stationary away from the target for longer than $3$\,s.
+The demonstration dataset is described in Section~\ref{subsec:skup_demonstracija} (Table~\ref{tab:dataset}), and the effect of its size on performance is analyzed in Chapter~\ref{sec:rezultati} by comparing subsets of $1\,000$ and $10\,000$ episodes against the full set of $30\,290$ episodes.
+
+\subsection{Experiment Plan}
+\label{subsec:plan_eksperimenata}
+
+The experiments are designed to directly address the objectives set out in the Introduction.
+The common basis for all experiments is the same: the same simulation environment, the same observation and action spaces, a shared source of demonstrations, and an identical evaluation protocol from Section~\ref{subsec:protokol}.
+Only a small set of controlled factors is varied, so that the effect of each can be isolated and measured.
+
+\paragraph{Independent variables.}
+The following factors are varied systematically:
+\begin{itemize}
+    \item \textbf{Policy architecture}: \textit{ACT} or \textit{Diffusion Policy}, under otherwise identical conditions;
+    \item \textbf{Demonstration dataset size}: the number of training episodes $N_{\mathrm{demo}}$ at three levels ($1\,000$, $10\,000$, and $30\,290$, i.e., pilot, medium, and full subsets), with the training budget matched by number of epochs over the dataset ($\approx 4$ epochs for \textit{ACT}, and proportionally for \textit{Diffusion Policy}).
+\end{itemize}
+
+\paragraph{Controlled (fixed) variables.}
+The simulation environment, sensor configuration, observation and action spaces, the set of architecture hyperparameters (Tables~\ref{tab:act_hparams} and~\ref{tab:dp_hparams}), and the evaluation protocol are held constant throughout the comparison, so that any observed performance differences can be attributed solely to the independent variables.
+
+\paragraph{Repetitions and reporting.}
+Each configuration is evaluated on $N = 50$ episodes with a random initial state (random position of the board, connector, and lighting conditions).
+The two full policies (\textit{ACT} and \textit{Diffusion Policy} trained on $30\,290$ demonstrations) were additionally evaluated across three independent evaluation seeds (a seed being the value used to initialize the pseudo-random number generator; a total of $3\times 50 = 150$ episodes), to assess the variability of the success rate and precision metrics due to random scene sampling; the pilot configurations ($1\,000$ demonstrations) were evaluated on a single seed.
+Repeating \emph{training} across multiple seeds was omitted due to computational constraints and is noted as a methodological limitation in Section~\ref{sec:diskusija}.
+Since the success rate is very low (on the order of $1\,\%$), the reporting focus is on the distribution of the minimum distance $d_{\min}$ and the lateral offset from the axis, which provide a finer measure of precision and error types.
+
+The series of experiments and their mapping to the thesis objectives are summarized in Table~\ref{tab:plan_eksperimenata}.
+
+\begin{table}[htbp]
+    \caption{Series of experiments and the corresponding thesis objectives.}
+    \label{tab:plan_eksperimenata}
+    \centering
+    \begin{tabular}{c l l}
+        \toprule
+        Series & Variable varied & Objective \\
+        \midrule
+        A & demonstration dataset size & G1, G2 \\
+        B & architecture (ACT / DP) & G2 \\
+        C & error analysis at the best configuration & G3 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Series A establishes the dependence of performance on the number of demonstrations for both architectures, thereby answering the question of the required data volume (G1) and which method scales better (G2).
+Series B deepens the direct comparison of \textit{ACT} and \textit{DP} under matched conditions.
+Finally, Series C analyzes the nature of the remaining failures at the best achieved configuration, through the distribution of $d_{\min}$ and the task phase in which failure occurs, to determine the performance plateau and the factors that govern it (G3).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% RESULTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Results}
+\label{sec:rezultati}
+
+Results are organized by experiment series, as defined in Section~\ref{subsec:plan_eksperimenata}.
+All values were obtained following the evaluation protocol from Section~\ref{subsec:protokol}. The success rate is reported as the mean over $K$ seeds with the standard deviation, and precision via the distribution of the minimum distance $d_{\min}$.
+
+\subsection{Learning Curves}
+\label{subsec:rez_krive_ucenja}
+
+Figure~\ref{fig:rez_krive_ucenja} shows the evolution of the training loss for both architectures and all three demonstration dataset sizes ($1\,000$, $10\,000$, and $30\,290$), on a logarithmic scale.
+For \textbf{\textit{Diffusion Policy}} (Figure~\ref{fig:rez_krive_ucenja}a), the total loss is composed of the diffusion term (noise prediction, mean squared error) and the auxiliary cross-entropy term for phase classification, with weight $0.1$; in all configurations it drops sharply during the first epoch and then converges monotonically to an ever-lower steady-state level as data volume grows: the pilot ($1\,000$) reaches $\approx 0.015$ after $5\,000$ steps ($\sim\!22$\,min), the medium dataset ($10\,000$) reaches $\approx 0.007$ after $66\,000$ steps ($\sim\!2.8$\,h), and the full dataset ($30\,290$) reaches $\approx 0.006$ after $2\cdot 10^{5}$ steps ($12.8$ million samples, $\sim\!8$\,h); the medium and full dataset budgets are matched to $\approx 1.56$ epochs, while the pilot was trained for fewer steps ($\approx 0.6$ epochs).
+For \textbf{\textit{ACT}} (Figure~\ref{fig:rez_krive_ucenja}b), trained for $\approx 4$ epochs at each dataset size ($17\,000$, $169\,000$, and $512\,000$ steps), the loss ($L_1$ action reconstruction plus the auxiliary phase loss) converges to a similar plateau ($\approx 0.122 \to 0.114 \to 0.112$), with only a slight decrease as data volume grows; this loss is not directly comparable to the diffusion mean squared error, so the two y-axes should be compared only in terms of convergence shape, not absolute value.
+The lower steady-state loss on larger datasets is an expected consequence of the greater quantity and diversity of the data.
+Since \textit{LeRobot} does not, by default, hold out a validation subset, only the training loss was tracked; therefore, loss convergence must not be interpreted as evidence of generalization, which is further confirmed by the evaluation results below.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}{0.49\linewidth}
+        \centering
+        \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=52mm, xmode=log, ymode=log,
+            xlabel={Training step}, ylabel={Training loss},
+            tick label style={font=\scriptsize}, label style={font=\footnotesize},
+            legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east},
+            legend cell align=left, grid=both, grid style={gray!20}]
+        \addplot[blue, thick] coordinates {(100,0.8960) (200,0.2010) (300,0.0960) (400,0.0700) (600,0.0570) (800,0.0420) (1000,0.0400) (1200,0.0330) (1600,0.0270) (2000,0.0250) (2800,0.0210) (3600,0.0200) (4400,0.0170) (5000,0.0150)};
+        \addlegendentry{$1\,000$}
+        \addplot[teal, thick] coordinates {(200,0.4993) (2200,0.0226) (4200,0.0180) (6200,0.0158) (8200,0.0144) (10200,0.0137) (14200,0.0125) (18200,0.0111) (26200,0.0097) (34200,0.0090) (42200,0.0081) (50200,0.0073) (58200,0.0074) (66000,0.0067)};
+        \addlegendentry{$10\,000$}
+        \addplot[red, thick] coordinates {(200,0.5020) (400,0.0730) (800,0.0380) (1600,0.0250) (3200,0.0190) (5400,0.0160) (7800,0.0150) (10800,0.0130) (15800,0.0120) (23400,0.0110) (30000,0.0100) (47400,0.0090) (70800,0.0080) (97400,0.0080) (127200,0.0070) (160000,0.0070) (195400,0.0060) (200000,0.0060)};
+        \addlegendentry{$30\,290$}
+        \end{axis}
+        \end{tikzpicture}
+        \caption{\textit{Diffusion Policy}}
+        \label{fig:kriva_dp}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.49\linewidth}
+        \centering
+        \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=52mm, xmode=log, ymode=log,
+            xlabel={Training step}, ylabel={Training loss},
+            tick label style={font=\scriptsize}, label style={font=\footnotesize},
+            legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east},
+            legend cell align=left, grid=both, grid style={gray!20}]
+        \addplot[blue, thick] coordinates {(600,0.8339) (1200,0.3442) (1800,0.2715) (2400,0.2389) (3600,0.2027) (4800,0.1829) (6000,0.1727) (7800,0.1620) (9600,0.1482) (11400,0.1417) (13200,0.1352) (15000,0.1277) (16200,0.1257) (17000,0.1219)};
+        \addlegendentry{$1\,000$}
+        \addplot[teal, thick] coordinates {(5000,0.2001) (10000,0.1769) (20000,0.1658) (30000,0.1563) (45000,0.1504) (60000,0.1416) (75000,0.1369) (90000,0.1338) (110000,0.1303) (130000,0.1212) (150000,0.1166) (169000,0.1136)};
+        \addlegendentry{$10\,000$}
+        \addplot[red, thick] coordinates {(14800,0.1700) (44400,0.1506) (74000,0.1483) (103600,0.1446) (148000,0.1403) (192400,0.1342) (251600,0.1262) (310800,0.1255) (370000,0.1208) (429200,0.1173) (473600,0.1140) (512000,0.1122)};
+        \addlegendentry{$30\,290$}
+        \end{axis}
+        \end{tikzpicture}
+        \caption{\textit{ACT}}
+        \label{fig:kriva_act}
+    \end{subfigure}
+    \caption[Learning curves for three demonstration dataset sizes]{Learning curves (log--log scale) for three demonstration dataset sizes. (a) For \textit{Diffusion Policy}, the final loss clearly decreases with data volume ($\approx 0.015 \to 0.007 \to 0.006$); the y-axis is the diffusion mean squared error plus the auxiliary phase loss. (b) For \textit{ACT}, the final loss ($L_1$ plus the auxiliary phase loss) converges to a similar plateau ($\approx 0.122 \to 0.114 \to 0.112$), with only a slight decrease as data volume grows. The absolute values of the two y-axes are not mutually comparable (different loss composition).}
+    \label{fig:rez_krive_ucenja}
+\end{figure}
+
+\subsection{Success Rate as a Function of the Number of Demonstrations (Series A)}
+\label{subsec:rez_serija_a}
+
+Series A examines how performance depends on the number of training demonstrations, for both architectures (G1, G2).
+Results are summarized in Table~\ref{tab:rez_serija_a} and shown in Figure~\ref{fig:rez_serija_a}.
+The success rate is very low across all configurations.
+The pilot configurations ($1\,000$ demonstrations) achieve no successful insertions ($0/50$ for both architectures); at the medium level ($10\,000$), the success rate remains marginal (\textit{ACT} $0/50$, \textit{DP} $1/50$ at seed $0$); and the full policies, across three seeds ($150$ episodes), achieve only a handful of successes: \textit{ACT} $0.7\,\%$ ($1$ of $150$), \textit{Diffusion Policy} $1.3\,\%$ ($2$ of $150$).
+Accordingly, no "minimum number of demonstrations for an acceptable success rate" can be read off for this task (G1): increasing the data volume by more than an order of magnitude shifts the success rate only from zero to a level on the order of $1\,\%$ (far below acceptable), which is itself a finding, since the upper bound on performance here is not primarily limited by the volume of demonstrations.
+Since the success rate is very low and weakly discriminative, scaling is more clearly read off through precision.
+The median minimum distance $d_{\min}$ remains practically unchanged (plateau $\approx 47$\,mm) with the number of demonstrations and across architectures (Figure~\ref{fig:rez_serija_a}a), while a clear data effect is seen in \emph{alignment with the axis} (Figure~\ref{fig:rez_serija_a}b): for \textit{Diffusion Policy}, the median lateral offset drops sharply and then saturates ($41.2 \to 11.9 \to 11.8$\,mm for $1\,000 \to 10\,000 \to 30\,290$ demonstrations), whereas for \textit{ACT} it is noisy and shows no monotonic trend ($27.7 \to 32.9 \to 21.2$\,mm).
+\textit{Diffusion Policy} thus scales alignment precision more predictably than \textit{ACT}, consistent with its somewhat higher success rate on larger datasets.
+Training on the full dataset for \textit{Diffusion Policy} additionally eliminates timeouts ($20\,\% \to 0\,\%$) and substantially reduces the spread of $d_{\min}$ (interquartile range $42\text{--}66 \to 47\text{--}49$\,mm).
+
+\begin{table}[htbp]
+    \caption[Performance as a function of the number of demonstrations]{Performance as a function of the number of training demonstrations ($N=50$ episodes per point, a single evaluation seed for comparability across $N$; the full policies were additionally evaluated across three seeds, Table~\ref{tab:rez_serija_b}). The success rate is very low across the entire range, so precision measures are also reported: the median and minimum tip--socket minimum distance $d_{\min}$, and the median lateral offset from the insertion axis. The smallest $d_{\min}$ of $2.0$\,mm (\textit{DP}, $10\,000$) corresponds to one successful insertion.}
+    \label{tab:rez_serija_a}
+    \centering
+    \begin{tabular}{l c c c c c}
+        \toprule
+        Method & $N_{\mathrm{demo}}$ & $\mathrm{SR}$ & med.\ $d_{\min}$ [mm] & min.\ $d_{\min}$ [mm] & med.\ lateral [mm] \\
+        \midrule
+        ACT & $1\,000$  & $0/50$ & $47.4$ & $16.3$ & $27.7$ \\
+        ACT & $10\,000$ & $0/50$ & $47.2$ & $20.0$ & $32.9$ \\
+        ACT & $30\,290$ & $0/50$ & $47.2$ & $19.9$ & $21.2$ \\
+        DP  & $1\,000$  & $0/50$ & $51.6$ & $23.0$ & $41.2$ \\
+        DP  & $10\,000$ & $1/50$ & $46.7$ & $2.0$ & $11.9$ \\
+        DP  & $30\,290$ & $0/50$ & $47.2$ & $14.9$ & $11.8$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{images/rez_serija_a_en.pdf}
+    \caption[Precision scaling with the number of demonstrations]{Precision scaling with the number of demonstrations for \textit{ACT} and \textit{Diffusion Policy} ($N=50$ episodes per configuration; points are medians, intervals are Q1--Q3). (a) The median minimum tip--socket distance $d_{\min}$ remains on a plateau of $\approx 47$\,mm, nearly independent of data volume and architecture. (b) The median lateral offset from the insertion axis clearly decreases with the number of demonstrations, most markedly for \textit{Diffusion Policy}. The success rate is very low at every point (pilot $0\,\%$, full policies on the order of $1\,\%$) and is therefore not shown.}
+    \label{fig:rez_serija_a}
+\end{figure}
+
+\subsection{Comparison of \textit{ACT} and \textit{DP} (Series B)}
+\label{subsec:rez_serija_b}
+
+Series B directly compares the two architectures trained on the full dataset under identical conditions (G2), in terms of success rate and precision ($d_{\min}$ and lateral offset).
+A summary is given in Table~\ref{tab:rez_serija_b}; $d_{\min}$ is measured in both cases as the distance from the connector tip (\texttt{sfp\_tip\_link}) to the port socket, and the lateral offset as the normal distance of the tip from the insertion axis at closest approach.
+Both architectures have a very low success rate (\textit{ACT} $0.7\pm 0.9\,\%$, \textit{DP} $1.3\pm 1.9\,\%$ across three seeds) and nearly identical median $d_{\min}$ ($\approx 46$--$47$\,mm), confirming that the stalling plateau is not a property of a single architecture.
+The difference emerges in alignment precision: \textit{Diffusion Policy} is better centered on the port axis (median lateral offset $9.1$\,mm, best episode $0.8$\,mm) than \textit{ACT} ($22.4$\,mm and $1.0$\,mm, respectively), which on the full dataset brings it closer to the geometric condition for initiating insertion; consistent with this, \textit{DP} also achieves a somewhat higher (though still marginal) success rate.
+\textit{ACT}, on the other hand, shows greater variability in its approach (a wider interquartile range of $d_{\min}$).
+
+\begin{table}[htbp]
+    \caption[Comparison of \textit{ACT} and \textit{Diffusion Policy} (full dataset)]{Comparison of \textit{ACT} and \textit{Diffusion Policy} trained on the full dataset, across three evaluation seeds ($150$ episodes per architecture). The success rate is given as the mean $\pm$ standard deviation across seeds; precision metrics are over the pooled episodes.}
+    \label{tab:rez_serija_b}
+    \centering
+    \begin{tabular}{l c c}
+        \toprule
+        Metric & ACT & DP \\
+        \midrule
+        Success rate $\mathrm{SR}$ & $0.7\pm 0.9\,\%$ & $1.3\pm 1.9\,\%$ \\
+        Median $d_{\min}$ [mm] & $45.6$ & $47.1$ \\
+        Minimum $d_{\min}$ [mm] & $1.2$ & $1.5$ \\
+        Median lateral offset [mm] & $22.4$ & $9.1$ \\
+        Minimum lateral offset [mm] & $1.0$ & $0.8$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Figure~\ref{fig:rez_ecdf} shows the empirical cumulative distribution function (ECDF) of the closest approach for both architectures trained on the full dataset, pooled across three seeds ($150$ episodes per architecture).
+The curves nearly coincide across the upper part of the range (both bring the majority of episodes to a plateau of $\approx 47$\,mm), and only a small fraction of episodes (on the order of $1\,\%$) reach the success threshold ($\leq 3$\,mm, shaded), corresponding to the rare successful insertions.
+\textit{Diffusion Policy} shows a somewhat steeper rise in the $45$–$50$\,mm zone (tighter clustering around the plateau), while \textit{ACT} shows a longer lower tail (more episodes approaching below $30$\,mm, but also more that miss more severely).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\linewidth]{images/rez_ecdf_dmin_en.pdf}
+    \caption[ECDF of the closest approach $d_{\min}$]{Empirical cumulative distribution function (ECDF) of the closest tip--socket approach $d_{\min}$ for \textit{ACT} and \textit{Diffusion Policy} trained on the full dataset, pooled across three seeds ($N=150$ episodes per architecture). Only a small fraction of episodes (on the order of $1\,\%$) reach the successful-insertion threshold ($\leq 3$\,mm, shaded green).}
+    \label{fig:rez_ecdf}
+\end{figure}
+
+\subsection{Error Analysis and the Performance Plateau (Series C)}
+\label{subsec:rez_serija_v}
+
+Series C analyzes the nature of the remaining failures at the best achieved configuration (training on the full dataset, $2\cdot 10^{5}$ steps), to determine the performance plateau (G3).
+By outcome type, at the base seed, all $50$ episodes end as a \emph{stationary failure} (\texttt{failed\_stationary}): the robot remains stationary away from the target for longer than $3$\,s, with no timeouts at all. This is a qualitative improvement over the pilot configuration, in which $20\,\%$ of episodes timed out.
+In the vast majority of episodes, the insertion phase is never entered (best insertion depth $0.0$), so the failure is located before the tip enters the port; however, across three evaluation seeds, a small fraction of episodes (on the order of $1\,\%$) nevertheless achieve full seating (depth $\approx 0.98$, $d_{\min}\approx 1.5$\,mm), showing that the final maneuver is not impossible, but extremely unreliable.
+A video recording of one such successful episode is available via the QR code in Figure~\ref{fig:qr_video}.
+Figure~\ref{fig:rez_serija_v} shows the distribution of the minimum distance $d_{\min}$ (connector tip to socket).
+A narrow \emph{stalling plateau} is evident: $39$ of $50$ episodes stop within the $40$–$50$\,mm range, with a median of $47.2$\,mm, indicating that the policy reliably brings the tip to approximately the same point but does not initiate the final approach to the socket.
+The lateral offset from the insertion axis at closest approach further stratifies the failures: $9$ episodes are well aligned ($<5$\,mm), $30$ moderately ($5$–$20$\,mm), and $11$ miss the axis significantly ($\ge 20$\,mm); the median lateral offset is $11.8$\,mm.
+The dominant cause of failure is therefore not gross port misalignment, but rather stalling during the approach/alignment phase at an almost constant distance, with partial but insufficiently accurate alignment.
+The same stalling plateau also occurs for the \textit{ACT} policy trained on the full dataset (median $d_{\min} = 47.2$\,mm), as well as for both pilot configurations, suggesting that the performance plateau is not a property of a single architecture or merely of data quantity, but a structural limit of the task and the current setup (G3); the factors that determine it are discussed in Section~\ref{sec:diskusija}.
+Summary metrics for the \textit{DP} configurations are given in Table~\ref{tab:rez_serija_v}.
+
+% --- QR code linking to the video recording of a successful episode ---------------------------------
+\begin{figure}[htbp]
+    \centering
+    \qrcode[height=28mm]{https://youtu.be/SS5MC-dcSX4}\\[2.5mm]
+    {\small\url{https://youtu.be/SS5MC-dcSX4}}
+    \caption[QR code linking to the video of a successful insertion]{QR code linking to a video recording of a successfully executed insertion of an SFP connector into
+    the port (\textit{Diffusion Policy}; one of the rare successful episodes from
+    Section~\ref{subsec:rez_serija_v}). The recording shows the episode from a
+    third-person view, followed by the same episode from the policy's three cameras.}
+    \label{fig:qr_video}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+    \begin{axis}[width=0.85\linewidth, height=56mm,
+        ybar, bar width=10pt,
+        xlabel={Minimum tip--socket distance $d_{\min}$ [mm]},
+        ylabel={Number of episodes},
+        xtick={15,25,35,45,55,65,75},
+        xticklabels={$10\text{--}20$,$20\text{--}30$,$30\text{--}40$,$40\text{--}50$,$50\text{--}60$,$60\text{--}70$,$70\text{--}80$},
+        x tick label style={font=\scriptsize, rotate=30, anchor=east},
+        tick label style={font=\scriptsize}, label style={font=\footnotesize},
+        ymin=0, ymax=42, enlarge x limits=0.08,
+        nodes near coords, nodes near coords style={font=\scriptsize},
+        grid=both, grid style={gray!20}]
+    \addplot[fill=red!55] coordinates {(15,1) (25,3) (35,2) (45,39) (55,3) (65,1) (75,1)};
+    \end{axis}
+    \end{tikzpicture}
+    \caption[Distribution of $d_{\min}$ at the best configuration]{Distribution of the minimum distance $d_{\min}$ to the target at the best configuration (\textit{Diffusion Policy}, full dataset, $N=50$ episodes). A pronounced stalling plateau in the $40$–$50$\,mm range.}
+    \label{fig:rez_serija_v}
+\end{figure}
+
+\begin{table}[htbp]
+    \caption[Summary evaluation metrics for \textit{Diffusion Policy}]{Summary evaluation metrics for \textit{Diffusion Policy} ($N=50$ episodes, seed $0$). In both configurations, $d_{\min}$ and the lateral offset were measured from the connector tip (\texttt{sfp\_tip\_link}) to the port socket, and are therefore directly comparable (the pilot configuration was subsequently re-evaluated with the same metric). The success rate shown refers to seed $0$; across three seeds, the full policy achieves $1.3\,\%$ (see Table~\ref{tab:rez_serija_b}).}
+    \label{tab:rez_serija_v}
+    \centering
+    \begin{tabular}{l c c}
+        \toprule
+        Metric & Pilot ($1\,000$) & Full dataset ($30\,290$) \\
+        \midrule
+        Success rate & $0/50$ & $0/50$ \\
+        Stationary failure & $40/50$ ($80\,\%$) & $50/50$ ($100\,\%$) \\
+        Timeout & $10/50$ ($20\,\%$) & $0/50$ ($0\,\%$) \\
+        Median $d_{\min}$ [mm] & $51.6$ & $47.2$ \\
+        Minimum $d_{\min}$ [mm] & $23.0$ & $14.9$ \\
+        Median lateral offset [mm] & $41.2$ & $11.8$ \\
+        Average episode length [steps] & $1378$ & $600$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+An interesting relationship emerges between episode duration and the approach achieved (Figure~\ref{fig:rez_len_vs_dmin}): longer episodes systematically approach closer to the socket (for the full dataset, \textit{Diffusion Policy}'s Pearson correlation coefficient is $r \approx -0.37$), suggesting that during longer execution the policy continues to make small corrective adjustments toward the target, but without crossing the final insertion threshold.
+A qualitative view of the dominant failure mode is given in Figure~\ref{fig:rez_montaza}: in both architectures, the robot brings the connector tip to the immediate vicinity of the port but then stalls above/beside the opening instead of initiating seating.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\linewidth]{images/rez_len_vs_dmin_en.pdf}
+    \caption[Episode length versus approach $d_{\min}$]{Episode length versus closest approach $d_{\min}$ for \textit{ACT} and \textit{Diffusion Policy} (full dataset, $N=50$). Longer episodes approach closer to the socket.}
+    \label{fig:rez_len_vs_dmin}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{images/rez_montaza_otkaza_en.pdf}
+    \caption[Failure mode at the best configurations]{Failure mode at the best configurations: a representative stalling episode for \textit{ACT} and \textit{Diffusion Policy}, at three moments ($\sim$10\,\%, $\sim$50\,\%, $\sim$95\,\% of duration) from a third-person view. The connector tip reaches the vicinity of the port, but insertion is never initiated.}
+    \label{fig:rez_montaza}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% DISCUSSION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion}
+\label{sec:diskusija}
+
+\subsection{Interpretation of the Results with Respect to the Thesis Objectives}
+
+The results of Series A, B, and C together paint a consistent picture: on a millimeter-precision connector insertion task, both architectures (\textit{ACT}, \textit{Diffusion Policy}), at all three demonstration dataset sizes, achieve a very low success rate (pilot configurations $0/50$, and full policies only on the order of $1\,\%$ across three seeds), with a pronounced stalling plateau before entry into the port.
+
+\paragraph{Required volume of demonstrations (G1).}
+Since the success rate is very low across the entire examined range ($1\,000$–$30\,290$ demonstrations, at most on the order of $1\,\%$), the approximate minimum number of demonstrations for an \emph{acceptable} success rate cannot be read off: it lies outside the examined range, if it exists at all under the current setup. Increasing the volume of demonstrations shifts the success rate only from zero to a marginal level, not to a usable one.
+This is itself a finding, consistent with observations that the volume and coverage of demonstrations determine the upper bound of performance~\cite{mandlekar2021robomimic, belkhale2023dataquality}, but with an important qualification: here, increasing the volume by more than an order of magnitude does \emph{not} shift the basic outcome, suggesting that the dominant limitation is not the amount of data, but the nature of the task's final phase.
+
+\paragraph{Architecture scalability (G2).}
+Although both architectures share the same stalling plateau ($d_{\min}\approx 47$\,mm), their behavior as data volume grows differs.
+On the small dataset ($1\,000$), \textit{ACT} is more precise in its raw approach (median $d_{\min}$ $47.4$ versus $51.6$\,mm for \textit{DP}) but shows more pronounced variability (interquartile range $28\text{--}56$\,mm).
+\textit{Diffusion Policy}, by contrast, primarily extracts \emph{alignment} from additional data: the median lateral offset drops sharply and then saturates ($41.2 \to 11.9 \to 11.8$\,mm for $1\,000/10\,000/30\,290$), whereas for \textit{ACT} it is noisy and shows no monotonic trend ($27.7 \to 32.9 \to 21.2$\,mm).
+On the full dataset, this makes \textit{DP} better centered on the port axis, a prerequisite for initiating insertion.
+Thus, in terms of alignment-precision scalability, \textit{Diffusion Policy} makes better use of larger datasets, while \textit{ACT} shows greater initial data efficiency but lower stability.
+
+\paragraph{Performance plateau and its determinants (G3).}
+The most informative finding is the existence of a pronounced and robust plateau: in the median, the connector tip stops at $\approx 47$\,mm from the socket, almost independent of architecture and data volume.
+Failure is thus predominantly located \emph{before} the tip enters the port, in the terminal-approach and fine-alignment phase; only in the narrow tail of the distribution (on the order of $1\,\%$ of episodes) does the policy complete seating, showing that the performance plateau is not an absolute impossibility but an extremely low reliability of the final maneuver.
+Several factors likely contribute to this plateau:
+(1) \emph{the nature of the final phase}: precise seating requires sub-millimeter correction while the connector is in contact with the port, which behavioral cloning struggles to reproduce, since the policy does not sense contact force and cannot compliantly yield upon contact, but rigidly follows the commanded trajectory instead;
+(2) \emph{error accumulation and distribution shift}~\cite{ross2011dagger}: the policy reliably brings the tool to a familiar approach region, but lacks state coverage for the rarely visited final seating maneuver;
+(3) \emph{action space}: control via differential inverse kinematics without force regulation does not support reactive compliance upon contact;
+(4) \emph{observation fidelity}: the demonstration dataset was recorded with the connector tip not rendered, whereas the evaluation environment does render the connector, introducing a moderate distribution shift in the input images in the critical vicinity of the port.
+The fact that the plateau does not depend on architecture or data quantity strongly suggests that factors (1) and (3), structural to the current setup, dominate over model capacity.
+
+\subsection{Limitations}
+
+The results should be interpreted in light of several limitations.
+\emph{First}, the full policies were evaluated across three evaluation seeds ($150$ episodes), which stabilizes the estimate of the success rate and precision metrics; however, each configuration was trained with a \emph{single} training seed due to computational constraints, so the variability due to the randomness of training itself was not assessed.
+\emph{Second}, the study is entirely simulation-based; transfer to a real-world environment was not examined.
+\emph{Third}, \textit{LeRobot} does not, by default, hold out a validation subset, so only the training loss was tracked; its convergence does not imply generalization, which is also confirmed by the very low success rate.
+\emph{Fourth}, three data-volume levels were examined ($1\,000$, $10\,000$, and $30\,290$); a finer scale could reveal nonlinearities between these points.
+\emph{Fifth}, the effect of augmentation and synthetic noise (an originally planned direction) was not experimentally isolated, and, given the architecture-independent plateau, was left to future work.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% CONCLUSION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+\label{sec:zakljucak}
+
+This thesis systematically examined the limits of two contemporary imitation-learning methods, \textit{ACT} and \textit{Diffusion Policy}, on a millimeter-precision connector insertion task, in a controlled simulation environment and over demonstrations from a shared \textit{oracle} policy.
+Both architectures were compared across three demonstration dataset sizes ($1\,000$, $10\,000$, and $30\,290$), with a matched training budget (by number of epochs) and an identical evaluation protocol ($N=50$ episodes, with the full policies additionally evaluated across three seeds).
+
+The main findings, with respect to the stated objectives, are as follows.
+The success rate is very low across all configurations (pilot $0/50$, full policies on the order of $1\,\%$ across three seeds), so the minimum number of demonstrations for an \emph{acceptable} success rate cannot be read off within the examined range, and increasing the volume by more than an order of magnitude shifts the success rate only from zero to a marginal level (G1).
+Both architectures scale alignment precision with the number of demonstrations, with \textit{Diffusion Policy} making better use of larger datasets (median lateral offset $41.2 \to 11.8$\,mm, saturating already at $10\,000$ demonstrations) and achieving better centering on the port axis on the full dataset, while \textit{ACT} shows greater initial data efficiency but lower stability (G2).
+Finally, a pronounced and architecture-independent performance plateau was identified: in the median, the connector tip stops at $\approx 47$\,mm from the socket, and failure is consistently located in the terminal-approach and fine-alignment phase, before entry into the port, indicating that the dominant limitation is neither model capacity nor data quantity, but the nature of the task's final, contact-rich phase and the current force-agnostic action space (G3).
+
+These findings give rise to concrete directions for future work.
+First, examining the effect of data augmentation and synthetic noise on robustness (an originally planned but unrealized direction), together with aligning observation fidelity between training and evaluation (rendering the connector tip during demonstration recording).
+Second, overcoming the identified performance plateau requires an intervention in the final phase: introducing force feedback into the action space and compliant control that allows the tool to yield upon contact, i.e., a dedicated low-level controller for the final seating maneuver, in place of pure differential inverse kinematics.
+Third, mitigating error accumulation through interactive learning (\textit{DAgger}~\cite{ross2011dagger}) or residual reinforcement learning on top of the BC policy, to cover the rarely visited seating maneuver.
+Finally, a finer data-volume scale, repeating training across multiple seeds, and validating transfer to a real robotic system would round out the picture opened up by this study.
+
+% List of Figures
+\addcontentsline{toc}{section}{\listfigurename}
+\listoffigures
+
+% List of Tables
+\addcontentsline{toc}{section}{\listtablename}
+\listoftables
+
+% Bibliography
+\printbibliography[heading=bibintoc, title={References}]
+
+\end{document}
