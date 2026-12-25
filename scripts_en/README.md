@@ -33,6 +33,30 @@ available, so each figure was derived from its Serbian original
 - Plot geometry, curves, markers, and the montage photos are untouched, so the
   data content is identical to the Serbian figures.
 
+The code that produced them is in `patch_figures/`:
+
+| Script | Writes |
+|---|---|
+| `patch_serija_a.py` | `images/rez_serija_a_en.pdf` |
+| `patch_ecdf.py` | `images/rez_ecdf_dmin_en.pdf` |
+| `patch_len_vs_dmin.py` | `images/rez_len_vs_dmin_en.pdf` |
+| `patch_compute.py` | `images/rez_compute_en.pdf` |
+| `patch_montaza.py` | `images/rez_montaza_otkaza_en.pdf` |
+
+`patchlib.py` holds the shared helpers (white-out, text runs with subscripts,
+automatic Times New Roman conversion of the remaining text). Each script reads
+the Serbian original from `images/` and writes the `_en` file next to it. They
+need `pymupdf` (`pip install pymupdf`) and the Times New Roman font files
+(`C:\Windows\Fonts` by default, override with the `TNR_FONT_DIR` environment
+variable). Run from anywhere, for example:
+
+```bash
+python scripts_en/patch_figures/patch_ecdf.py
+```
+
+The coordinates in the scripts are measured for the exact Serbian PDFs in
+`images/`, so they only apply to those files.
+
 The `*_en.py` scripts in this folder are kept so the figures can be
 regenerated from scratch if the raw data is ever recovered. If you do that,
 note that matplotlib's default font is DejaVu Sans; to keep the current
