@@ -1,0 +1,6 @@
+episode,env,outcome,length,best_insert,closest_mm,axis_offset_mm
+0,0,failed_stationary,192,0.0000,46.63,17.57
+1,0,failed_stationary,1263,0.0000,32.86,32.36
+2,0,failed_stationary,318,0.0000,47.83,8.59
+3,0,failed_stationary,347,0.0000,21.60,21.60
+4,0,failed_stationary,377,0.0000,48.95,48.85

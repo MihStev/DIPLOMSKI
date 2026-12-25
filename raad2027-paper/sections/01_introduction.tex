@@ -1,0 +1,20 @@
+\section{Introduction}
+\label{sec:intro}
+
+Inserting a cable connector into a port is a routine step in electronics and automotive assembly that remains hard to automate: the cable deforms unpredictably, and the connector must be aligned with the port to within a few millimetres before it can be seated~\cite{sanchez2018dlo}.
+Imitation learning (IL), and behavioral cloning (BC) in particular, sidesteps explicit modelling of the cable by learning a visuomotor policy directly from demonstrations~\cite{pomerleau1989alvinn,mandlekar2021robomimic}.
+Recent architectures such as Action Chunking with Transformers (ACT)~\cite{zhao2023act} and Diffusion Policy (DP)~\cite{chi2023diffusionpolicy} have made BC competitive on fine manipulation.
+
+In simulation, demonstrations are cheap to generate with a scripted \emph{oracle}: a planner that knows the target pose and executes a fixed sequence of phases such as approach, align and insert.
+This makes it possible to scale datasets to tens of thousands of episodes, but it also means the learned policy must recover a phase structure that the oracle switches using privileged information.
+
+We report a controlled study of ACT and DP on SFP connector insertion in Isaac Lab, with datasets of \num{1000}, \num{10000} and \num{30290} oracle demonstrations.
+Both architectures almost never succeed.
+Instead of reporting this only as a low success rate, we ask \emph{where} in the task the policies fail, and \emph{why} that location is the same for both architectures and all dataset sizes.
+
+Our contributions are:
+\begin{enumerate}
+  \item A controlled evaluation of ACT and DP on millimetre-precision connector insertion across a 30-fold range of dataset sizes, reported with confidence intervals and per-seed results.
+  \item The identification of an architecture- and data-independent stalling plateau at a median tip-to-seat distance of about \SI{47}{mm}, together with evidence that additional data improves lateral alignment but not progress towards the seat.
+  \item \todo{depends on M2/M3} An analysis linking the plateau to the oracle's phase transition, where the demonstrator stops before switching from approach to insertion, and practical recommendations for generating demonstrations with scripted planners.
+\end{enumerate}

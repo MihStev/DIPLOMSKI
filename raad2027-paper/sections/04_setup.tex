@@ -1,0 +1,37 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Training.}
+For each architecture we train on the first \num{1000}, \num{10000} and all \num{30290} episodes (Table~\ref{tab:configs}).
+Within an architecture, the number of optimisation steps scales with the dataset so that the number of epochs is roughly constant (ACT $\approx 4$, DP $\approx 1.6$); the DP pilot on \num{1000} episodes is shorter ($\approx 0.6$ epochs).
+Budgets are therefore matched across dataset sizes, not across architectures.
+Each configuration is trained once (training seed 1000) on a single RTX~5090.
+
+\begin{table}[t]
+  \caption{Training configurations (from the checkpoint \texttt{train\_config.json} files).}
+  \label{tab:configs}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l r r r c l l}
+    \toprule
+    Policy & $N_\mathrm{demo}$ & Steps & Batch & Epochs & LR & Image aug. \\
+    \midrule
+    ACT & \num{1000}  & 17k  & 64 & $\approx$4   & $3\cdot10^{-5}$ & photometric + affine \\
+    ACT & \num{10000} & 169k & 64 & $\approx$4   & $3\cdot10^{-5}$ & photometric + affine \\
+    ACT & \num{30290} & 512k & 64 & $\approx$4   & $3\cdot10^{-5}$ & photometric + affine \\
+    DP  & \num{1000}  & 5k   & 32 & $\approx$0.6 & $1\cdot10^{-4}$ & random crop $216^2$ \\
+    DP  & \num{10000} & 66k  & 64 & $\approx$1.6 & $1\cdot10^{-4}$ & \textbf{none} \\
+    DP  & \num{30290} & 200k & 64 & $\approx$1.6 & $1\cdot10^{-4}$ & random crop $216^2$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Evaluation.}
+Policies run closed-loop in the same environment, with port poses and lighting sampled from the evaluation seed.
+An episode succeeds when the connector tip stays within \SI{3}{mm} and \SI{4}{\degree} of the seat for \SI{0.5}{s}.
+It fails as \emph{stationary} when the tip moves less than \SI{1}{mm} over \SI{3}{s} outside the goal, or as \emph{timeout} after \SI{120}{s}.
+We record the closest tip-to-seat distance $d_{\min}$ and the tip's lateral offset from the insertion axis at that moment.
+Each configuration is evaluated on 50 episodes; the two full-data policies are additionally evaluated on two more evaluation seeds (150 episodes each).
+These are evaluation seeds only: variance across training runs is not measured.
+Success rates are reported with Wilson 95\,\% intervals.
+\todo{state whether the connector mesh was rendered during evaluation (dataset was recorded with a bare cable tip); see aux bare-tip control}

@@ -1,0 +1,19 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Behavioral cloning.}
+BC treats policy learning as supervised regression from observations to expert actions~\cite{pomerleau1989alvinn}.
+Its best-known weakness is compounding error under distribution shift, which interactive methods such as DAgger address by querying the expert on the learner's own states~\cite{ross2011dagger}.
+Large-scale studies show that the quality and consistency of demonstrations matter as much as their quantity~\cite{mandlekar2021robomimic,belkhale2023dataquality}.
+\todo{add 1--2 refs on multimodality / implicit BC, e.g. Florence et al.\ 2021, Shafiullah et al.\ 2022 -- verify bib entries}
+
+\paragraph{ACT and Diffusion Policy.}
+ACT~\cite{zhao2023act} predicts chunks of future actions with a CVAE-style transformer~\cite{vaswani2017attention,carion2020detr} and smooths execution with temporal ensembling.
+DP~\cite{chi2023diffusionpolicy} represents the action distribution with a conditional denoising diffusion model~\cite{ho2020ddpm,song2021ddim}, which handles multimodal demonstrations well.
+Both were introduced on fine manipulation tasks, but neither paper studies how performance on a millimetre-precision insertion scales with the number of demonstrations.
+
+\paragraph{Learning-based insertion.}
+Peg-in-hole and connector insertion have been addressed with residual and reinforcement learning, often combined with force feedback or compliance~\cite{spector2021insertionnet}.
+\todo{add IndustReal / Factory (simulation assembly) refs -- verify bib entries}
+Manipulation of deformable linear objects adds the difficulty of modelling cable dynamics~\cite{sanchez2018dlo,spillmann2007corde}.
+Our setting isolates a narrower question: how far vision-based BC from scripted demonstrations gets on such a task when the action space contains only Cartesian pose increments and no force or compliance targets.

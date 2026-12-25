@@ -1,0 +1,48 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Success rate and data scaling}
+Table~\ref{tab:results} summarises all six configurations.
+No configuration exceeds 2\,\% success.
+With the full dataset, ACT succeeds in 1 of 150 episodes and DP in 2 of 150; the confidence intervals overlap almost completely, so the data do not support ranking the architectures.
+The few successes do reach full seating ($d_{\min}<\SI{2}{mm}$), so the final manoeuvre is feasible but rarely triggered.
+
+\begin{table}[t]
+  \caption{Closed-loop results. Full-data policies are pooled over three evaluation seeds. IQR: interquartile range.}
+  \label{tab:results}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \input{tables/results.tex}
+\end{table}
+
+More data clearly helps lateral alignment: for DP, the median off-axis error drops from \SI{41.2}{mm} (1k) to \SI{11.9}{mm} (10k) and \SI{9.1}{mm} (30k), and timeouts disappear (20\,\% $\to$ 0.7\,\%).
+ACT improves less (\SI{27.7}{mm} $\to$ \SI{22.4}{mm}).
+Progress towards the seat, however, does not change: the median $d_{\min}$ is 45.6--\SI{51.6}{mm} in every configuration.
+
+\subsection{The stalling plateau}
+Fig.~\ref{fig:ecdf} shows the distribution of $d_{\min}$ for the full-data policies.
+For DP, half of all 150 episodes end between \SI{46.3}{mm} and \SI{47.5}{mm} from the seat, and 98\,\% of episodes end as stationary failures: the robot reaches a consistent point in front of the port and stops there.
+ACT shows the same mode with a wider spread.
+The plateau is not a checkpoint-selection artefact: an ACT checkpoint at 420k steps with lower training loss behaves the same way (0/50).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{rez_ecdf_dmin_en.pdf}
+  \caption{ECDF of the closest tip-to-seat distance for the full-data policies (150 episodes each). \todo{add the oracle waypoint distribution / line from M3}}
+  \label{fig:ecdf}
+\end{figure}
+
+\subsection{Relation to the oracle's phase transition}
+\todo{M2/M3 -- fill in after the analysis. Planned content:
+(i) distance from the oracle approach point to the seat for the evaluated scenes, compared with the policies' stopping points;
+(ii) lateral offset at the stopping point vs.\ the oracle jitter distribution (uniform disk, $R=\SI{20}{mm}$, median \SI{14.1}{mm});
+(iii) demonstrated action magnitude and phase label vs.\ tip-to-seat distance, showing the near-zero actions at the APPROACH$\to$ALIGN switch.
+If (i)--(iii) do not hold, rewrite this subsection as a description of the plateau only and switch to the fallback title.}
+
+\begin{figure}[t]
+  \centering
+  \todo{Fig.~3: left -- demonstrated action norm vs.\ distance to seat, coloured by phase; right -- frames of a typical stalled episode}
+  \caption{Demonstrations slow to rest at the approach waypoint, where the learned policies stop.}
+  \label{fig:mechanism}
+\end{figure}

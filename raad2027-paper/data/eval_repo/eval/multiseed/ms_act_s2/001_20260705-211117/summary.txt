@@ -1,0 +1,11 @@
+
+============================================================
+Eval over 50 episodes (ckpt=etf_robotics_aic/outputs/act_full_5090_run1/checkpoints/last/pretrained_model):
+  success rate:        1/50  (2.0%)
+  failed_stationary:   48/50  (96.0%)
+  time_out:            1/50  (2.0%)
+  mean episode length: 604.6 steps  (fps=30.0)
+  insertion progress (best, 1.0=seated):  mean 0.02   median 0.00
+  closest tip->seat distance:             mean 42.3 mm   best 1.2 mm
+  tip off-axis at closest approach:       mean 29.0 mm   median 23.6 mm   best 1.0 mm
+============================================================

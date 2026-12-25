@@ -1,0 +1,47 @@
+\section{Task and Method}
+\label{sec:method}
+
+\subsection{Task}
+A UR5e robot holds an SFP cable connector in a closed gripper and must insert it into a port on a task board (Fig.~\ref{fig:setup}).
+The port pose is randomized between episodes.
+The policy observes three RGB cameras (centre, left, right; $224\times224$\,px) and a 56-dimensional proprioceptive vector with TCP and gripper poses and velocities, the wrist force--torque reading and the previous action.
+It outputs a 6-D Cartesian pose increment $\mathbf{a}_t = (\Delta\mathbf{p}_t, \Delta\boldsymbol{\theta}_t)$, scaled to at most \SI{1.5}{cm} and \SI{0.025}{rad} per step, which a damped-least-squares differential IK controller converts to joint targets at \SI{30}{Hz}.
+The port pose is never given to the policy.
+
+\begin{figure}[t]
+  \centering
+  \todo{Fig.~1: scene render (robot, board, SFP port, three cameras) + phase schematic APPROACH $\to$ ALIGN $\to$ INSERT with the \SI{50}{mm} standoff; reuse the thesis figure}
+  \caption{Task setup and the oracle's three-phase plan.}
+  \label{fig:setup}
+\end{figure}
+
+\subsection{Oracle demonstrations}
+Demonstrations come from a scripted oracle with privileged access to the entrance and seat poses of the port.
+It executes three straight-line phases (Table~\ref{tab:oracle}):
+APPROACH moves the TCP to an approach point \SI{50}{mm} above the entrance along the insertion axis, displaced laterally by a random offset drawn uniformly from a disk of radius \SI{20}{mm};
+ALIGN removes the lateral offset and orientation error;
+INSERT moves along the axis to the seat.
+The APPROACH segment ends with zero commanded velocity, and INSERT uses a much lower speed scale than the other phases. \todo{verify the absolute per-phase speeds in the planner/env wrapper}
+Only successful episodes are stored, giving \num{30290} episodes (\num{8183171} frames, about 9\,s each) in LeRobot format, each frame annotated with its phase label.
+
+\begin{table}[t]
+  \caption{Oracle phases (from the planner implementation).}
+  \label{tab:oracle}
+  \centering
+  \begin{tabular}{l p{0.62\linewidth} c}
+    \toprule
+    Phase & Segment & Speed scale \\
+    \midrule
+    APPROACH & start $\to$ approach point (standoff \SI{50}{mm} + lateral jitter $\le$\,\SI{20}{mm}), ends at rest & 0.6 \\
+    ALIGN    & approach point $\to$ \SI{50}{mm} above entrance, on axis & 0.8 \\
+    INSERT   & \SI{50}{mm} above entrance $\to$ seat & 0.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Policies}
+Both policies use LeRobot implementations with a ResNet-18~\cite{he2016resnet} image encoder.
+\textbf{ACT}~\cite{zhao2023act} predicts chunks of $k=100$ actions with a CVAE transformer and is executed with temporal ensembling ($\alpha=0.01$, re-planning every step).
+\textbf{DP}~\cite{chi2023diffusionpolicy} uses a 1-D U-Net~\cite{ronneberger2015unet} with FiLM~\cite{perez2018film} conditioning on two observation frames, predicts 16 actions and executes 8, and samples with 100 DDPM steps.
+Both models carry an auxiliary linear head that classifies the oracle phase from the encoder features (cross-entropy, weight 0.1).
+The head is used only during training and does not change the policy at inference.

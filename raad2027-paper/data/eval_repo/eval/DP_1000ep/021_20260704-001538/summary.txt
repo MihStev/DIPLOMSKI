@@ -1,0 +1,11 @@
+
+============================================================
+Eval over 50 episodes (ckpt=etf_robotics_aic/outputs/dp_phase_smoke1k/checkpoints/005000/pretrained_model):
+  success rate:        0/50  (0.0%)
+  failed_stationary:   40/50  (80.0%)
+  time_out:            10/50  (20.0%)
+  mean episode length: 1378.2 steps  (fps=30.0)
+  insertion progress (best, 1.0=seated):  mean 0.00   median 0.00
+  closest tip->seat distance:             mean 59.4 mm   best 23.0 mm
+  tip off-axis at closest approach:       mean 46.5 mm   median 41.2 mm   best 6.1 mm
+============================================================

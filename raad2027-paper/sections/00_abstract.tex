@@ -1,0 +1,9 @@
+\begin{abstract}
+Imitation learning from scripted demonstrations is a common route to visuomotor policies for industrial assembly, yet it is rarely examined where and why such policies fail on millimetre-precision tasks.
+We study Action Chunking with Transformers (ACT) and Diffusion Policy (DP) on simulated insertion of an SFP cable connector by a UR5e robot, trained on \num{1000}, \num{10000} and \num{30290} demonstrations from a privileged state-machine oracle and evaluated closed-loop without access to the port pose.
+Success rates remain at the 1\,\% level for both architectures (ACT 1/150, DP 2/150 for the full dataset; overlapping 95\,\% confidence intervals).
+More data reduces the lateral offset from the insertion axis, but the closest tip-to-seat distance stays at a median of about \SI{47}{mm} across all six configurations, and 80--98\,\% of episodes end with the robot standing still.
+\todo{confirm with M2/M3: This stalling point coincides with the oracle's approach waypoint, where the demonstrator decelerates to zero velocity before switching phase.}
+The policies thus learn \emph{where} the demonstrator pauses but not \emph{when} to resume, which points to phase transitions in scripted demonstrations as a key failure source in imitation learning for precision insertion.
+\keywords{Imitation learning \and Behavioral cloning \and Robotic insertion \and Diffusion Policy \and ACT}
+\end{abstract}
