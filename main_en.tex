@@ -72,6 +72,7 @@
 \pagenumbering{roman}
 
 % More permissive float parameters (less whitespace on pages containing figures)
+\setlength{\emergencystretch}{1.5em}
 \renewcommand{\topfraction}{0.88}
 \renewcommand{\bottomfraction}{0.72}
 \renewcommand{\textfraction}{0.10}
@@ -208,17 +209,17 @@ Since both architectures, at all three dataset-size levels, exhibited a very low
 \label{subsec:doprinos}
 The contribution of this thesis is threefold.
 First, it provides a systematic experimental study of the limits of two contemporary IL methods on a high-precision task, in a controlled simulation environment and over demonstrations collected by a shared \textit{oracle} policy.
-Second, it analyzes the dependence of performance on dataset size and directly compares the scalability of the \textit{ACT} and \textit{Diffusion Policy} architectures under matched training and evaluation conditions.
+Second, it analyzes the dependence of performance on dataset size and directly compares the scalability of the \textit{ACT} and \textit{Diffusion Policy} architectures under an identical evaluation protocol, with the training budget of each architecture held constant in epochs across dataset sizes.
 Third, through the distribution of the minimum distance $d_{\min}$ and the lateral offset from the insertion axis, it characterizes the performance plateau of these methods on a millimeter-precision task and identifies the factors that determine it.
 
 \subsection{Thesis Structure}
 \label{subsec:struktura}
 The thesis is organized as follows.
-Chapter~\ref{sec:pregled_literature} provides an overview of the relevant literature on imitation learning, with particular attention to \textit{ACT} and \textit{Diffusion Policy}, as well as related work on the robotic manipulation of deformable objects.
-Chapter~\ref{sec:metodologija} describes the problem formulation, the model architectures, and the data pipeline, including the shared \textit{oracle} policy as the context in which the demonstration dataset is produced.
-Chapter~\ref{sec:eksperimentalna_postava} details the simulation environment, the observation and action spaces, the hyperparameters, and the evaluation metrics.
-Results across all experimental dimensions are presented in Chapter~\ref{sec:rezultati}, and their interpretation and limitations are discussed in Chapter~\ref{sec:diskusija}.
-Chapter~\ref{sec:zakljucak} presents the concluding remarks and directions for future research.
+Section~\ref{sec:pregled_literature} provides an overview of the relevant literature on imitation learning, with particular attention to \textit{ACT} and \textit{Diffusion Policy}, as well as related work on the robotic manipulation of deformable objects.
+Section~\ref{sec:metodologija} describes the problem formulation, the model architectures, and the data pipeline, including the shared \textit{oracle} policy as the context in which the demonstration dataset is produced.
+Section~\ref{sec:eksperimentalna_postava} details the simulation environment, the observation and action spaces, the hyperparameters, and the evaluation metrics.
+Results across all experimental dimensions are presented in Section~\ref{sec:rezultati}, and their interpretation and limitations are discussed in Section~\ref{sec:diskusija}.
+Section~\ref{sec:zakljucak} presents the concluding remarks and directions for future research.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LITERATURE REVIEW %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Literature Review}
 \label{sec:pregled_literature}
@@ -362,7 +363,7 @@ The complete data pipeline is shown in Figure~\ref{fig:pipeline}.
         \node[box, right=9mm of oracle] (phases) {\textbf{State machine}\\[1pt]\footnotesize APPROACH $\to$ ALIGN $\to$ INSERT};
         \node[box, right=9mm of phases] (diffik) {\textbf{DiffIK controller}\\[1pt]\footnotesize 6D pose increment $\mathbf{a}_t$};
 
-        \node[box, below=13mm of phases] (sim) {\textbf{Simulation} (\textit{Isaac Lab})\\[1pt]\footnotesize \texttt{AIC-Port-Insertion-v0}};
+        \node[box, below=13mm of phases] (sim) {\textbf{Simulation} (\textit{Isaac Lab})\\[1pt]\scriptsize \texttt{AIC-Port-Insertion-v0}};
 
         \draw[->,thick] (oracle) -- (phases);
         \draw[->,thick] (phases) -- (diffik);
@@ -562,7 +563,7 @@ Hyperparameter values (horizons $T_p$ and $T_a$, number of denoising steps, lear
         % --- Visual feature encoder ---
         \node[enc, right=10mm of cam] (vis) {\textit{Random crop} 216$^2$\\ \textit{ResNet-18} (shared)\\ \textit{Spatial Softmax}\\ $\to$ 32 keypoints};
         % --- Conditioning vector ---
-        \node[io, right=11mm of vis, minimum height=26mm, text width=17mm] (cond) {conditioning vector $\mathbf{O}_t$};
+        \node[io, right=11mm of vis, minimum height=26mm, text width=21mm] (cond) {conditioning vector $\mathbf{O}_t$};
         % --- Core: 1D \textit{U-Net} ---
         \node[core, right=16mm of cond] (unet) {1D \textit{U-Net} $\boldsymbol{\epsilon}_\theta$\\[2pt]\footnotesize \texttt{down\_dims}\\[1pt]\footnotesize [512,\,1024,\,2048]\\[2pt]\footnotesize FiLM conditioning};
         \node[io, above=9mm of unet] (time) {step $t$ $\to$\\ sinusoidal\\ embedding (128)};
@@ -632,7 +633,7 @@ This group is used exclusively by the \textit{oracle} policy when generating dem
 \subsection{Demonstration Dataset}
 \label{subsec:skup_demonstracija}
 
-The demonstration dataset was generated by the \textit{oracle} policy from Chapter~\ref{sec:metodologija} (Figure~\ref{fig:pipeline}), with only successful episodes being written to the dataset.
+The demonstration dataset was generated by the \textit{oracle} policy from Section~\ref{sec:metodologija} (Figure~\ref{fig:pipeline}), with only successful episodes being written to the dataset.
 The data are organized in \textit{LeRobot} format (version v3.0): proprioceptive states, actions, and phase labels are stored in \texttt{parquet} files, while the three camera streams are stored as video recordings.
 The main characteristics of the dataset, relevant for reproducing the experiments, are summarized in Table~\ref{tab:dataset}.
 
@@ -689,7 +690,7 @@ The \textit{ACT} policy hyperparameters are given in Table~\ref{tab:act_hparams}
 \end{table}
 
 \begin{table}[htbp]
-    \caption{\textit{Diffusion Policy} hyperparameters. The medium and full datasets ($10\,000$/$30\,290$) were trained for $\approx 1.56$ epochs, while the pilot ($1\,000$) was trained for fewer steps ($\approx 0.6$ epochs, batch $32$).}
+    \caption[\textit{Diffusion Policy} hyperparameters]{\textit{Diffusion Policy} hyperparameters. The medium and full datasets ($10\,000$/$30\,290$) were trained for $\approx 1.56$ epochs, while the pilot ($1\,000$) was trained for fewer steps ($\approx 0.6$ epochs, batch $32$).}
     \label{tab:dp_hparams}
     \centering
     \begin{tabular}{l c}
@@ -702,7 +703,7 @@ The \textit{ACT} policy hyperparameters are given in Table~\ref{tab:act_hparams}
         Number of observation steps $n_{\mathrm{obs}}$ & 2 \\
         Prediction horizon $T_p$ & 16 \\
         Execution horizon $T_a$ & 8 \\
-        Random crop & $216 \times 216$ \\
+        Random crop & $216 \times 216$\textsuperscript{*} \\
         Noise schedule & \texttt{squaredcos\_cap\_v2} \\
         Prediction target & noise ($\epsilon$) \\
         Number of diffusion steps (training) & 100 \\
@@ -715,6 +716,9 @@ The \textit{ACT} policy hyperparameters are given in Table~\ref{tab:act_hparams}
         Number of training steps ($1$k/$10$k/$30$k) & $5$k / $66$k / $200$k \\
         \bottomrule
     \end{tabular}
+
+    \vspace{2pt}
+    {\footnotesize \textsuperscript{*}The medium configuration ($10\,000$ demonstrations) was trained without random cropping.\par}
 \end{table}
 
 \subsection{Compute Resources and Training Cost}
@@ -780,7 +784,7 @@ Peak VRAM usage was $\approx 26$ of $32$\,GB.
 Each trained model is evaluated on $N = 50$ independent episodes with random initial conditions, without access to the privileged port coordinates.
 Performance is expressed via the success rate~\eqref{eq:success_rate} and the minimum distance of the insertion tip from the target~\eqref{eq:d_min}.
 An episode is considered successful when the insertion tip maintains a position error below $3$\,mm and an angular error below $4^\circ$ for at least $0.5$\,s; an episode is marked as failed upon timeout or when the robot remains stationary away from the target for longer than $3$\,s.
-The demonstration dataset is described in Section~\ref{subsec:skup_demonstracija} (Table~\ref{tab:dataset}), and the effect of its size on performance is analyzed in Chapter~\ref{sec:rezultati} by comparing subsets of $1\,000$ and $10\,000$ episodes against the full set of $30\,290$ episodes.
+The demonstration dataset is described in Section~\ref{subsec:skup_demonstracija} (Table~\ref{tab:dataset}), and the effect of its size on performance is analyzed in Section~\ref{sec:rezultati} by comparing subsets of $1\,000$ and $10\,000$ episodes against the full set of $30\,290$ episodes.
 
 \subsection{Experiment Plan}
 \label{subsec:plan_eksperimenata}
@@ -847,7 +851,7 @@ Since \textit{LeRobot} does not, by default, hold out a validation subset, only 
     \begin{subfigure}{0.49\linewidth}
         \centering
         \begin{tikzpicture}
-        \begin{axis}[width=\linewidth, height=52mm, xmode=log, ymode=log,
+        \begin{axis}[width=0.95\linewidth, height=52mm, xmode=log, ymode=log,
             xlabel={Training step}, ylabel={Training loss},
             tick label style={font=\scriptsize}, label style={font=\footnotesize},
             legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east},
@@ -866,7 +870,7 @@ Since \textit{LeRobot} does not, by default, hold out a validation subset, only 
     \begin{subfigure}{0.49\linewidth}
         \centering
         \begin{tikzpicture}
-        \begin{axis}[width=\linewidth, height=52mm, xmode=log, ymode=log,
+        \begin{axis}[width=0.95\linewidth, height=52mm, xmode=log, ymode=log,
             xlabel={Training step}, ylabel={Training loss},
             tick label style={font=\scriptsize}, label style={font=\footnotesize},
             legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east},
@@ -1087,7 +1091,7 @@ The results should be interpreted in light of several limitations.
 \label{sec:zakljucak}
 
 This thesis systematically examined the limits of two contemporary imitation-learning methods, \textit{ACT} and \textit{Diffusion Policy}, on a millimeter-precision connector insertion task, in a controlled simulation environment and over demonstrations from a shared \textit{oracle} policy.
-Both architectures were compared across three demonstration dataset sizes ($1\,000$, $10\,000$, and $30\,290$), with a matched training budget (by number of epochs) and an identical evaluation protocol ($N=50$ episodes, with the full policies additionally evaluated across three seeds).
+Both architectures were compared across three demonstration dataset sizes ($1\,000$, $10\,000$, and $30\,290$), with the training budget matched across dataset sizes within each architecture ($\approx 4$ epochs for \textit{ACT}, $\approx 1.6$ epochs for \textit{Diffusion Policy}) and an identical evaluation protocol ($N=50$ episodes, with the full policies additionally evaluated across three seeds).
 
 The main findings, with respect to the stated objectives, are as follows.
 The success rate is very low across all configurations (pilot $0/50$, full policies on the order of $1\,\%$ across three seeds), so the minimum number of demonstrations for an \emph{acceptable} success rate cannot be read off within the examined range, and increasing the volume by more than an order of magnitude shifts the success rate only from zero to a marginal level (G1).
