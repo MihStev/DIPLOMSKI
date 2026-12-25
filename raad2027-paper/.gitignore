@@ -8,3 +8,5 @@
 *.synctex.gz
 main.pdf
 data/policies/**/train_config.json
+data/m2_subset/
+__pycache__/

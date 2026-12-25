@@ -117,6 +117,10 @@ Intervali se potpuno preklapaju → **nema razlike između arhitektura**. Seed-o
 - **M6 ✅** kostur u `raad2027-paper/` (llncs), kompajlira se na 8 strana.
 - **M7 🟡** prvi nacrt svih sekcija, sa crvenim TODO-ovima gde zavisi od M2/M3.
 - Napomena: observacija **sadrži** wrist force/torque (56-D stanje), pa u radu ne pisati "bez senzora sile", nego "akcioni prostor bez sile/compliance-a".
+- **M2/M3 🟡 skripte gotove i testirane na sintetičkim podacima** (`scripts/m2_demo_phase_analysis.py`, `scripts/m3_waypoint_vs_stops.py`), čeka se kopija ~320 MB parquet-a sa dunava (vidi `raad2027-paper/README.md`).
+  - Vrh = `eef_pos_b` (`sfp_tip_link`), ne `tcp_pos_b` (`gripper_tcp`). Stanje nema pozu porta → sedište = srednja vrednost poslednjih 5 frejmova uspešne epizode (±3 mm).
+  - Mehanizam za proveru: planer pravi **rest-rest kvintike** po segmentu (brzina = 0 na svakom waypoint-u, start s ≈ 10τ³), a INSERT ide sa speed_scale 0,1 → demonstracije verovatno imaju dug deo sa skoro nultom akcijom oko above-entrance tačke, dok faza nije ulaz politike.
+  - **Preliminarno, samo iz eval CSV-ova:** DP 30k staje kompaktno na ~46,6 mm aksijalno / 9,5 mm bočno (lebdi iznad ulaza), a ACT na ~7–10 mm aksijalno / 22–33 mm bočno (spušta se pored porta). Hipoteza "staje na waypoint-u" zato verovatno važi za DP, a za ACT je drugi tip greške — naslov i tvrdnje prilagoditi tome.
 
 **M2 + M3 su ključ celog rada.** Ako hipoteza prođe → nov naslov i jaka priča. Ako ne prođe → ostaje tvoj naslov i priča "alignment ≠ insertion", i rad je i dalje podnošljiv; tada samo ublažiti sekciju 2.1.
 

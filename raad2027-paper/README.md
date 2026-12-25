@@ -28,6 +28,25 @@ Regenerate tables after any data change:
 python scripts/make_tables.py
 ```
 
+## M2 / M3 (demo phase analysis, waypoint vs. stop points)
+
+Copy a sample of the tabular dataset (no videos, ~320 MB) from dunav into `data/m2_subset/` (git-ignored):
+
+```
+New-Item -ItemType Directory -Force data/m2_subset/meta, data/m2_subset/data/chunk-000
+scp dunav:~/IsaacLab/etf_robotics_aic/datasets/port_insertion/001_20260612-132535/meta/info.json data/m2_subset/meta/
+scp "dunav:~/IsaacLab/etf_robotics_aic/datasets/port_insertion/001_20260612-132535/data/chunk-000/file-{000,013,027}.parquet" data/m2_subset/data/chunk-000/
+```
+
+Then:
+
+```
+python scripts/m2_demo_phase_analysis.py --dataset data/m2_subset --episodes 300
+python scripts/m3_waypoint_vs_stops.py
+```
+
+M2 writes `data/m2/` and `figures/m2_demo_profile.pdf`; M3 writes `data/m3/`, `tables/m3_waypoint.tex` and `figures/m3_stops_vs_waypoints.pdf`. Episodes at the edge of a copied parquet file are skipped, since they may continue in a file that was not copied.
+
 ## Known issues
 
 - `figures/rez_ecdf_dmin_en.pdf` embeds Type 3 fonts (matplotlib default). When figures are regenerated, set `matplotlib.rcParams["pdf.fonttype"] = 42` so the PDF passes Springer checks.
