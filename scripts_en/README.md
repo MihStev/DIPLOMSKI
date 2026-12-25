@@ -3,7 +3,7 @@
 These are English-labeled copies of the plotting scripts from
 `etf_robotics_aic/scripts/thesis/` (originals: `teza_figure.py`,
 `teza_compute.py`, `teza_montaza.py`, `analiza_eval_compare.py`,
-`multiseed_agg.py`). Logic, data sources, and file layout are unchanged —
+`multiseed_agg.py`). Logic, data sources, and file layout are unchanged;
 only axis labels, legends, titles, and console/report output were translated
 to English. Output filenames get an `_en` suffix so they don't overwrite the
 original Serbian-labeled figures used by `main.tex`.
@@ -16,7 +16,30 @@ original Serbian-labeled figures used by `main.tex`.
 | `teza_montaza_en.py` | `images/rez_montaza_otkaza_en.pdf` |
 | `multiseed_agg.py` | console output only (already English, copied unchanged) |
 
-## Why these haven't been run yet
+## Current state of the figures
+
+The five `images/rez_*_en.pdf` files used by `main_en.tex` are final. They were
+**not** produced by these scripts. The raw data the scripts need is no longer
+available, so each figure was derived from its Serbian original
+(`images/rez_*.pdf`) by editing the vector PDF in place:
+
+- Serbian labels were removed and replaced with English text at the same
+  positions (titles, axis labels, legend entries, montage headers and row
+  labels).
+- All remaining text, including tick numbers, was redrawn in Times New Roman so
+  the figures match the body font of the thesis. Tick labels were re-centered
+  (x axis) or right-aligned (y axis) to their tick marks, since Times New Roman
+  glyphs are narrower than the original DejaVu Sans.
+- Plot geometry, curves, markers, and the montage photos are untouched, so the
+  data content is identical to the Serbian figures.
+
+The `*_en.py` scripts in this folder are kept so the figures can be
+regenerated from scratch if the raw data is ever recovered. If you do that,
+note that matplotlib's default font is DejaVu Sans; to keep the current
+Times New Roman look, set `plt.rcParams["font.family"] = "Times New Roman"`
+(and `"mathtext.fontset": "stix"`) before plotting.
+
+## Regenerating from raw data
 
 All four figure-producing scripts read raw per-episode data that only exists
 on the machine/container where the experiments ran:
@@ -29,41 +52,29 @@ on the machine/container where the experiments ran:
 - `teza_montaza_en.py` needs the recorded third-person `.mp4` overview videos
   per episode, plus `ffmpeg`/`ffprobe`.
 
-None of that raw data is in this repo (by design — see the original
-`README.md`, it's gitignored and lives in `etf_robotics_aic/outputs/`). Only
-the aggregated `analiza_eval/statistika.txt` made it into `DIPLOMSKI/`, and
-it doesn't have enough resolution (no per-episode values, no off-axis
-quartiles) to reconstruct the ECDF, scatter, and GPU-utilization plots
-faithfully — so those weren't approximated from it.
+None of that raw data is in this repo (it is gitignored and lives in
+`etf_robotics_aic/outputs/`). Only the aggregated `analiza_eval/statistika.txt`
+is here, and it lacks the per-episode values needed to rebuild the ECDF,
+scatter, and GPU-utilization plots.
 
-## To finish the job
+If the data is recovered:
 
-1. Copy this folder's four `*_en.py` scripts (plus `multiseed_agg.py` if you
-   want the console summary too) into `etf_robotics_aic/scripts/thesis/` on
-   the machine/container that still has `outputs/`.
+1. Copy the four `*_en.py` scripts (plus `multiseed_agg.py` for the console
+   summary) into `etf_robotics_aic/scripts/thesis/`.
 2. Run them the same way as the originals, e.g.:
    ```bash
    docker exec -w /workspace/isaaclab isaac-lab-base ./isaaclab.sh -p \
      etf_robotics_aic/scripts/thesis/analiza_eval_compare_en.py
    ```
-3. Copy the five resulting `*_en.pdf` files into `DIPLOMSKI/images/`,
-   overwriting the placeholder copies currently there (identical to the
-   Serbian originals, just renamed, so `main_en.tex` keeps compiling in the
-   meantime).
-4. Recompile `main_en.tex` — no further edits needed, it already points at
-   the `_en` filenames.
+3. Copy the resulting `*_en.pdf` files into `DIPLOMSKI/images/`, overwriting
+   the current ones.
+4. Recompile `main_en.tex`; it already points at the `_en` filenames.
 
-## A few notes on the scripts themselves
+## Notes on the scripts
 
-Nothing wrong with them as one-off thesis-figure generators — no changes
-beyond the translation were needed. Two things worth knowing if you revisit
-them later:
-
-- `teza_compute.py` imports `wandb`'s private/internal API
+- `teza_compute.py` imports `wandb`'s private API
   (`wandb.sdk.internal.datastore`, `wandb_internal_pb2`) to parse the local
-  run datastore directly. That's undocumented surface and can break on a
-  `wandb` version bump — fine for a one-time report, but pin the `wandb`
-  version if you ever need to re-run it much later.
+  run datastore directly. That surface is undocumented and can break on a
+  `wandb` version bump, so pin the `wandb` version if you re-run it much later.
 - All five scripts locate the repo root via a fixed `parent.parent.parent`
   hop from `__file__`, so they only work from that exact directory depth.
-  Not an issue as long as they stay where the originals live.
