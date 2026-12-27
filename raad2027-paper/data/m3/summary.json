@@ -1,0 +1,108 @@
+{
+  "entrance_axial_mm": {
+    "median": 44.94555247850963,
+    "band": [
+      39.21322575449988,
+      53.92945897393211
+    ]
+  },
+  "waypoint_axial_mm": {
+    "median": 94.94555247850963,
+    "band": [
+      89.21322575449987,
+      103.9294589739321
+    ]
+  },
+  "policies": {
+    "ACT_1000": {
+      "n": 50,
+      "closest_med_mm": 47.379999999999995,
+      "axial_med_mm": 8.595513287007154,
+      "axial_iqr_mm": [
+        2.5328720688637487,
+        38.4847815870486
+      ],
+      "axial_minus_entrance_med_mm": -36.350039191502475,
+      "off_med_mm": 27.665,
+      "at_entrance_share": 0.24,
+      "past_entrance_share": 0.74,
+      "at_waypoint_share": 0.0,
+      "inside_jitter_disk_share": 0.28
+    },
+    "ACT_10000": {
+      "n": 50,
+      "closest_med_mm": 47.230000000000004,
+      "axial_med_mm": 7.063972139937385,
+      "axial_iqr_mm": [
+        3.0145535127624226,
+        19.05999382839171
+      ],
+      "axial_minus_entrance_med_mm": -37.88158033857225,
+      "off_med_mm": 32.935,
+      "at_entrance_share": 0.22,
+      "past_entrance_share": 0.78,
+      "at_waypoint_share": 0.0,
+      "inside_jitter_disk_share": 0.26
+    },
+    "ACT_30290": {
+      "n": 149,
+      "closest_med_mm": 45.56,
+      "axial_med_mm": 10.2495268183463,
+      "axial_iqr_mm": [
+        3.4093254464777347,
+        45.92658489371924
+      ],
+      "axial_minus_entrance_med_mm": -34.69602566016333,
+      "off_med_mm": 22.43,
+      "at_entrance_share": 0.3422818791946309,
+      "past_entrance_share": 0.6510067114093959,
+      "at_waypoint_share": 0.0,
+      "inside_jitter_disk_share": 0.37583892617449666
+    },
+    "DP_1000": {
+      "n": 50,
+      "closest_med_mm": 51.575,
+      "axial_med_mm": 17.676616072050873,
+      "axial_iqr_mm": [
+        8.709803514220393,
+        45.74053389237519
+      ],
+      "axial_minus_entrance_med_mm": -27.26893640645876,
+      "off_med_mm": 41.205,
+      "at_entrance_share": 0.28,
+      "past_entrance_share": 0.64,
+      "at_waypoint_share": 0.02,
+      "inside_jitter_disk_share": 0.1
+    },
+    "DP_10000": {
+      "n": 49,
+      "closest_med_mm": 46.75,
+      "axial_med_mm": 45.90967545082409,
+      "axial_iqr_mm": [
+        8.289360650858441,
+        46.781953785621226
+      ],
+      "axial_minus_entrance_med_mm": 0.9641229723144562,
+      "off_med_mm": 11.88,
+      "at_entrance_share": 0.5510204081632653,
+      "past_entrance_share": 0.4489795918367347,
+      "at_waypoint_share": 0.0,
+      "inside_jitter_disk_share": 0.5714285714285714
+    },
+    "DP_30290": {
+      "n": 148,
+      "closest_med_mm": 47.155,
+      "axial_med_mm": 46.64891637635287,
+      "axial_iqr_mm": [
+        43.49170483296888,
+        46.840579236827665
+      ],
+      "axial_minus_entrance_med_mm": 1.7033638978432393,
+      "off_med_mm": 9.46,
+      "at_entrance_share": 0.7702702702702703,
+      "past_entrance_share": 0.22972972972972974,
+      "at_waypoint_share": 0.0,
+      "inside_jitter_disk_share": 0.8108108108108109
+    }
+  }
+}

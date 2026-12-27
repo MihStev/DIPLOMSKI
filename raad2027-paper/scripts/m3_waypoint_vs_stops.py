@@ -1,9 +1,10 @@
-"""M3: do the policies stall where the oracle's waypoints are?
+"""M3: where along the insertion axis do the policies stop?
 
 Compares each failed rollout's closest approach (closest_mm, axis_offset_mm from the
-eval CSVs) with the demo waypoint geometry measured by M2 (data/m2/episodes.csv).
-A rollout's closest approach is split into an axial part (along the insertion axis,
-measured back from the seat) and the lateral off-axis part:
+eval CSVs) with the demo geometry measured by M2 (data/m2/episodes.csv): the oracle's
+above-entrance waypoint and the port entrance, which lies the planner standoff
+(50 mm) closer to the seat. A rollout's closest approach is split into an axial part
+(along the insertion axis, measured back from the seat) and the lateral off-axis part:
 axial = sqrt(closest^2 - off^2).
 
 Input : data/eval_repo/eval/**/metrics.csv, data/m2/episodes.csv
@@ -21,7 +22,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy import stats as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_tables import RUNS, load  # noqa: E402
@@ -32,6 +32,7 @@ OUT_DATA = ROOT / "data" / "m3"
 OUT_FIG = ROOT / "figures"
 OUT_TAB = ROOT / "tables"
 
+STANDOFF_MM = 50.0
 JITTER_R_MM = 20.0
 BAND_MARGIN_MM = 5.0
 
@@ -57,48 +58,51 @@ def policy_stops() -> list[dict]:
     return out
 
 
-def disk_cdf(r: np.ndarray) -> np.ndarray:
-    return np.clip(r / JITTER_R_MM, 0.0, 1.0) ** 2
+def band(values: np.ndarray) -> tuple[float, float]:
+    return float(np.percentile(values, 5)) - BAND_MARGIN_MM, float(np.percentile(values, 95)) + BAND_MARGIN_MM
 
 
-def compare(group: list[dict], wp_axial: np.ndarray, band: tuple[float, float]) -> dict:
+def share_in(x: np.ndarray, b: tuple[float, float]) -> float:
+    return float(((x >= b[0]) & (x <= b[1])).mean())
+
+
+def compare(group: list[dict], entrance_band, waypoint_band, entrance_med: float) -> dict:
     axial = np.array([s["axial_mm"] for s in group])
     off = np.array([s["off_mm"] for s in group])
     closest = np.array([s["closest_mm"] for s in group])
-    ks_axial = st.ks_2samp(axial, wp_axial)
-    ks_off = st.kstest(off, disk_cdf)
     return {
         "n": int(len(group)),
         "closest_med_mm": float(np.median(closest)),
         "axial_med_mm": float(np.median(axial)),
         "axial_iqr_mm": [float(x) for x in np.percentile(axial, [25, 75])],
+        "axial_minus_entrance_med_mm": float(np.median(axial - entrance_med)),
         "off_med_mm": float(np.median(off)),
-        "in_band_share": float(((axial >= band[0]) & (axial <= band[1])).mean()),
+        "at_entrance_share": share_in(axial, entrance_band),
+        "past_entrance_share": float((axial < entrance_band[0]).mean()),
+        "at_waypoint_share": share_in(axial, waypoint_band),
         "inside_jitter_disk_share": float((off <= JITTER_R_MM).mean()),
-        "ks_axial_vs_waypoint": {"stat": float(ks_axial.statistic), "p": float(ks_axial.pvalue)},
-        "ks_off_vs_jitter_disk": {"stat": float(ks_off.statistic), "p": float(ks_off.pvalue)},
     }
 
 
-def write_table(rows: list[tuple[str, int, dict]], band: tuple[float, float], wp_med: float) -> None:
+def write_table(rows: list[tuple[str, int, dict]], entrance_med: float, eb: tuple[float, float]) -> None:
     lines = [
-        r"\begin{tabular}{l r r c c r r}",
+        r"\begin{tabular}{l r r c r r r}",
         r"\toprule",
         r"Policy & $N_\mathrm{demo}$ & Failures & Axial stop med. (IQR) [mm] & "
-        rf"In waypoint band [\%] & Off-axis med. [mm] & $\le{JITTER_R_MM:.0f}$\,mm [\%] \\",
+        r"At entrance [\%] & Past entrance [\%] & Off-axis med. [mm] \\",
         r"\midrule",
     ]
     for arch, n_demo, c in rows:
         lines.append(
             f"{arch} & {n_demo:,} & {c['n']} & {c['axial_med_mm']:.1f} "
             f"({c['axial_iqr_mm'][0]:.1f}--{c['axial_iqr_mm'][1]:.1f}) & "
-            f"{100 * c['in_band_share']:.0f} & {c['off_med_mm']:.1f} & "
-            f"{100 * c['inside_jitter_disk_share']:.0f} \\\\".replace(",", "\\,")
+            f"{100 * c['at_entrance_share']:.0f} & {100 * c['past_entrance_share']:.0f} & "
+            f"{c['off_med_mm']:.1f} \\\\".replace(",", "\\,")
         )
     lines += [
         r"\midrule",
-        rf"\multicolumn{{7}}{{l}}{{Demo above-entrance waypoint: median {wp_med:.1f}\,mm from the seat; "
-        rf"band {band[0]:.1f}--{band[1]:.1f}\,mm.}} \\",
+        rf"\multicolumn{{7}}{{l}}{{Port entrance (from demos): median {entrance_med:.1f}\,mm from the seat; "
+        rf"band {eb[0]:.1f}--{eb[1]:.1f}\,mm.}} \\",
         r"\bottomrule",
         r"\end{tabular}",
     ]
@@ -106,7 +110,7 @@ def write_table(rows: list[tuple[str, int, dict]], band: tuple[float, float], wp
     (OUT_TAB / "m3_waypoint.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def plot(stops: list[dict], demo: list[dict]) -> None:
+def plot(stops: list[dict], demo: list[dict], entrance: np.ndarray, waypoint: np.ndarray) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -114,18 +118,13 @@ def plot(stops: list[dict], demo: list[dict]) -> None:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(3.5, 2.6), constrained_layout=True)
-    ap_axial = np.array([float(r["d_approach_pt_mm"]) ** 2 - float(r["off_approach_pt_mm"]) ** 2 for r in demo])
-    ax.scatter(np.sqrt(np.clip(ap_axial, 0, None)), [float(r["off_approach_pt_mm"]) for r in demo],
-               s=4, color="0.7", label="demo approach point", zorder=1)
-    wp = [float(r["d_above_entrance_mm"]) for r in demo]
-    ax.axvspan(np.percentile(wp, 5), np.percentile(wp, 95), color="C3", alpha=0.12, lw=0,
-               label="demo above-entrance (p5-p95)")
-    for (arch, marker) in (("ACT", "o"), ("DP", "^")):
+    for values, colour, label in ((entrance, "C2", "port entrance"), (waypoint, "C3", "above-entrance waypoint")):
+        ax.axvspan(np.percentile(values, 5), np.percentile(values, 95), color=colour, alpha=0.18, lw=0, label=label)
+    for arch, marker, colour in (("ACT", "o", "C0"), ("DP", "^", "C1")):
         g = [s for s in stops if s["arch"] == arch]
         ax.scatter([s["axial_mm"] for s in g], [s["off_mm"] for s in g], s=9, marker=marker,
-                   facecolors="none", edgecolors="C0" if arch == "ACT" else "C1", lw=0.7,
-                   label=f"{arch} closest approach", zorder=2)
-    ax.axhline(JITTER_R_MM, color="0.4", ls=":", lw=0.8)
+                   facecolors="none", edgecolors=colour, lw=0.7, label=f"{arch} closest approach", zorder=2)
+    ax.set_xlim(0, max(110.0, float(np.percentile(waypoint, 95)) + 10))
     ax.set_xlabel("axial distance from seat [mm]")
     ax.set_ylabel("off-axis distance [mm]")
     ax.legend(fontsize=6, loc="upper right", frameon=True, framealpha=0.9)
@@ -140,9 +139,10 @@ def main() -> None:
     args = ap.parse_args()
 
     demo = read_csv(args.m2)
-    wp_axial = np.array([float(r["d_above_entrance_mm"]) for r in demo])
-    band = (float(np.percentile(wp_axial, 5)) - BAND_MARGIN_MM,
-            float(np.percentile(wp_axial, 95)) + BAND_MARGIN_MM)
+    waypoint = np.array([float(r["d_above_entrance_mm"]) for r in demo])
+    entrance = waypoint - STANDOFF_MM
+    eb, wb = band(entrance), band(waypoint)
+    entrance_med = float(np.median(entrance))
 
     stops = policy_stops()
     OUT_DATA.mkdir(parents=True, exist_ok=True)
@@ -155,26 +155,25 @@ def main() -> None:
     for arch, n_demo, _ in RUNS:
         group = [s for s in stops if s["arch"] == arch and s["n_demo"] == n_demo]
         if group:
-            rows.append((arch, n_demo, compare(group, wp_axial, band)))
+            rows.append((arch, n_demo, compare(group, eb, wb, entrance_med)))
 
     summary = {
-        "waypoint_axial_mm": {"median": float(np.median(wp_axial)),
-                              "p5": float(np.percentile(wp_axial, 5)),
-                              "p95": float(np.percentile(wp_axial, 95))},
-        "band_mm": band,
+        "entrance_axial_mm": {"median": entrance_med, "band": eb},
+        "waypoint_axial_mm": {"median": float(np.median(waypoint)), "band": wb},
         "policies": {f"{a}_{n}": c for a, n, c in rows},
     }
     (OUT_DATA / "summary.json").write_text(json.dumps(summary, indent=2))
-    write_table(rows, band, summary["waypoint_axial_mm"]["median"])
+    write_table(rows, entrance_med, eb)
 
-    print(f"waypoint axial median {summary['waypoint_axial_mm']['median']:.1f} mm, band {band[0]:.1f}-{band[1]:.1f} mm")
+    print(f"entrance {entrance_med:.1f} mm (band {eb[0]:.1f}-{eb[1]:.1f}); "
+          f"waypoint {np.median(waypoint):.1f} mm (band {wb[0]:.1f}-{wb[1]:.1f})")
     for a, n, c in rows:
-        print(f"{a:3} {n:>6}  n={c['n']:3}  axial {c['axial_med_mm']:5.1f}  in-band {100 * c['in_band_share']:3.0f}%  "
-              f"off {c['off_med_mm']:5.1f}  in-disk {100 * c['inside_jitter_disk_share']:3.0f}%  "
-              f"KS axial p={c['ks_axial_vs_waypoint']['p']:.2g}")
+        print(f"{a:3} {n:>6}  n={c['n']:3}  axial {c['axial_med_mm']:5.1f} [{c['axial_iqr_mm'][0]:.1f}, {c['axial_iqr_mm'][1]:.1f}]"
+              f"  at-entrance {100 * c['at_entrance_share']:3.0f}%  past {100 * c['past_entrance_share']:3.0f}%"
+              f"  at-waypoint {100 * c['at_waypoint_share']:3.0f}%  off {c['off_med_mm']:5.1f}")
 
     if not args.no_plot:
-        plot(stops, demo)
+        plot(stops, demo, entrance, waypoint)
 
 
 if __name__ == "__main__":

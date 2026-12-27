@@ -117,10 +117,13 @@ Intervali se potpuno preklapaju → **nema razlike između arhitektura**. Seed-o
 - **M6 ✅** kostur u `raad2027-paper/` (llncs), kompajlira se na 8 strana.
 - **M7 🟡** prvi nacrt svih sekcija, sa crvenim TODO-ovima gde zavisi od M2/M3.
 - Napomena: observacija **sadrži** wrist force/torque (56-D stanje), pa u radu ne pisati "bez senzora sile", nego "akcioni prostor bez sile/compliance-a".
-- **M2/M3 🟡 skripte gotove i testirane na sintetičkim podacima** (`scripts/m2_demo_phase_analysis.py`, `scripts/m3_waypoint_vs_stops.py`), čeka se kopija ~320 MB parquet-a sa dunava (vidi `raad2027-paper/README.md`).
+- **M2 ✅ / M3 ✅ (27. 12. 2026, svih 30 234 epizoda, parquet kopiran sa dunava uz Filipovo odobrenje):**
+  - Geometrija iz demonstracija: above-entrance waypoint je **94,9 mm** od sedišta, a **ulaz u port 44,9 mm** (dubina SFP kaveza ≈ 45 mm). Plato politika (~47 mm) je dakle **ulaz u port, a ne waypoint** → hipoteza "staje na waypoint-u" je **odbačena**.
+  - Demonstracije na ulazu (bin 44–46 mm): brzina vrha pada sa ~63 na **5,3 mm/s**, tu provode **7× više vremena** nego u susednim binovima, a komandovani korak skače na **9,5 mm** (najveći u INSERT fazi). Oracle je open-loop: cilj odmiče dok je vrh zaustavljen kontaktom, pa greška praćenja raste i "progura" konektor. Taj guranje nije funkcija vidljivog stanja (zavisi od skrivenog vremena plana).
+  - Demonstracije **nigde ne staju** (0 % frejmova zadovoljava test od 1 mm / 3 s).
+  - Politike: **DP 30k** staje na ulazu u 77 % neuspeha (aksijalno 46,6 mm, bočno 9,5 mm → leži na ivici otvora). **ACT** u 65–78 % ode aksijalno ispod ulaza, ali 22–33 mm bočno → promaši port i spusti se pored njega. Dva različita tipa greške.
+  - Predlog naslova: *"Stuck at the Port Entrance: How Imitation-Learned Policies Fail at the Contact Transition in Precision Cable Insertion"* (ili zadržati rezervni). Sekcije 1, 5, 6 prepraviti sa "waypoint" na "port entrance / contact".
   - Vrh = `eef_pos_b` (`sfp_tip_link`), ne `tcp_pos_b` (`gripper_tcp`). Stanje nema pozu porta → sedište = srednja vrednost poslednjih 5 frejmova uspešne epizode (±3 mm).
-  - Mehanizam za proveru: planer pravi **rest-rest kvintike** po segmentu (brzina = 0 na svakom waypoint-u, start s ≈ 10τ³), a INSERT ide sa speed_scale 0,1 → demonstracije verovatno imaju dug deo sa skoro nultom akcijom oko above-entrance tačke, dok faza nije ulaz politike.
-  - **Preliminarno, samo iz eval CSV-ova:** DP 30k staje kompaktno na ~46,6 mm aksijalno / 9,5 mm bočno (lebdi iznad ulaza), a ACT na ~7–10 mm aksijalno / 22–33 mm bočno (spušta se pored porta). Hipoteza "staje na waypoint-u" zato verovatno važi za DP, a za ACT je drugi tip greške — naslov i tvrdnje prilagoditi tome.
 
 **M2 + M3 su ključ celog rada.** Ako hipoteza prođe → nov naslov i jaka priča. Ako ne prođe → ostaje tvoj naslov i priča "alignment ≠ insertion", i rad je i dalje podnošljiv; tada samo ublažiti sekciju 2.1.
 

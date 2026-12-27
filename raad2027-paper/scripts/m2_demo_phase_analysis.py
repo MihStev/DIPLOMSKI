@@ -59,34 +59,36 @@ def state_slices(info_path: Path) -> dict[str, slice]:
     return out
 
 
+def list_column(table, name: str) -> np.ndarray:
+    col = table.column(name).combine_chunks()
+    flat = col.flatten().to_numpy()
+    return flat.reshape(len(col), -1)
+
+
 def load_episodes(root: Path, n_episodes: int, seed: int) -> dict[int, dict[str, np.ndarray]]:
     files = sorted(glob.glob(str(root / "data" / "**" / "*.parquet"), recursive=True))
     if not files:
         raise FileNotFoundError(f"no parquet files under {root / 'data'}")
-    tables = [pq.read_table(f, columns=COLUMNS) for f in files]
-    per_file = [t.column("episode_index").to_numpy() for t in tables]
+    per_file = [pq.read_table(f, columns=["episode_index"]).column(0).to_numpy() for f in files]
     boundary = {int(e) for ep in per_file for e in (ep.min(), ep.max())}
     chosen = np.setdiff1d(np.unique(np.concatenate(per_file)), list(boundary))
     if n_episodes and len(chosen) > n_episodes:
         chosen = np.sort(np.random.default_rng(seed).choice(chosen, n_episodes, replace=False))
-    keep = set(chosen.tolist())
 
     rows: dict[int, list] = {e: [] for e in chosen.tolist()}
-    for t in tables:
-        ep = t.column("episode_index").to_numpy()
-        mask = np.isin(ep, chosen)
-        if not mask.any():
+    for f, ep_file in zip(files, per_file):
+        wanted = np.intersect1d(np.unique(ep_file), chosen)
+        if not len(wanted):
             continue
-        idx = np.flatnonzero(mask)
-        sub = t.take(idx)
-        frame = sub.column("frame_index").to_numpy()
-        state = np.stack(sub.column("observation.state").to_numpy(zero_copy_only=False))
-        action = np.stack(sub.column("action").to_numpy(zero_copy_only=False))
-        phase = np.stack(sub.column("annotation.phase").to_numpy(zero_copy_only=False))
-        for e in np.unique(ep[idx]):
-            if e in keep:
-                m = ep[idx] == e
-                rows[int(e)].append((frame[m], state[m], action[m], phase[m]))
+        t = pq.read_table(f, columns=COLUMNS, filters=[("episode_index", "in", wanted.tolist())])
+        ep = t.column("episode_index").to_numpy()
+        frame = t.column("frame_index").to_numpy()
+        state = list_column(t, "observation.state")
+        action = list_column(t, "action")
+        phase = list_column(t, "annotation.phase")
+        for e in wanted:
+            m = ep == e
+            rows[int(e)].append((frame[m], state[m], action[m], phase[m]))
 
     episodes = {}
     for e, parts in rows.items():
