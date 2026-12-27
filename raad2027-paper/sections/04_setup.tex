@@ -11,6 +11,7 @@ Each configuration is trained once (training seed 1000) on a single RTX~5090.
   \caption{Training configurations (from the checkpoint \texttt{train\_config.json} files).}
   \label{tab:configs}
   \centering
+  \scriptsize
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{l r r r c l l}
     \toprule
@@ -31,7 +32,6 @@ Policies run closed-loop in the same environment, with port poses and lighting s
 An episode succeeds when the connector tip stays within \SI{3}{mm} and \SI{4}{\degree} of the seat for \SI{0.5}{s}.
 It fails as \emph{stationary} when the tip moves less than \SI{1}{mm} over \SI{3}{s} outside the goal, or as \emph{timeout} after \SI{120}{s}.
 We record the closest tip-to-seat distance $d_{\min}$ and the tip's lateral offset from the insertion axis at that moment.
-Each configuration is evaluated on 50 episodes; the two full-data policies are additionally evaluated on two more evaluation seeds (150 episodes each).
-These are evaluation seeds only: variance across training runs is not measured.
+Each configuration is evaluated on 50 episodes, and the two full-data policies on two more evaluation seeds (150 episodes each); variance across training runs is not measured.
 Success rates are reported with Wilson 95\,\% intervals.
 \todo{state whether the connector mesh was rendered during evaluation (dataset was recorded with a bare cable tip); see aux bare-tip control}

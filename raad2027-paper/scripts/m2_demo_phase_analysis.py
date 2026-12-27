@@ -247,7 +247,7 @@ def plot(bins: list[dict], profiles: list[tuple[np.ndarray, int]], stats: list[E
     matplotlib.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42, "font.size": 8})
     import matplotlib.pyplot as plt
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.4), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.0), constrained_layout=True)
 
     full = [b for b in bins if b["frames"]]
     centre = np.array([(b["d_lo_mm"] + b["d_hi_mm"]) / 2 for b in full])

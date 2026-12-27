@@ -5,7 +5,7 @@
 Table~\ref{tab:results} summarises all six configurations.
 No configuration exceeds 2\,\% success.
 With the full dataset, ACT succeeds in 1 of 150 episodes and DP in 2 of 150; the confidence intervals overlap almost completely, so the data do not support ranking the architectures.
-The few successes do reach full seating ($d_{\min}<\SI{2}{mm}$), so the final manoeuvre is feasible but rarely triggered.
+The few successes do reach full seating ($d_{\min}<\SI{2}{mm}$), so the final manoeuvre is feasible but rarely completed.
 
 \begin{table}[t]
   \caption{Closed-loop results. Full-data policies are pooled over three evaluation seeds. IQR: interquartile range.}
@@ -18,31 +18,44 @@ The few successes do reach full seating ($d_{\min}<\SI{2}{mm}$), so the final ma
 
 More data clearly helps lateral alignment: for DP, the median off-axis error drops from \SI{41.2}{mm} (1k) to \SI{11.9}{mm} (10k) and \SI{9.1}{mm} (30k), and timeouts disappear (20\,\% $\to$ 0.7\,\%).
 ACT improves less (\SI{27.7}{mm} $\to$ \SI{22.4}{mm}).
-Progress towards the seat, however, does not change: the median $d_{\min}$ is 45.6--\SI{51.6}{mm} in every configuration.
-
-\subsection{The stalling plateau}
-Fig.~\ref{fig:ecdf} shows the distribution of $d_{\min}$ for the full-data policies.
-For DP, half of all 150 episodes end between \SI{46.3}{mm} and \SI{47.5}{mm} from the seat, and 98\,\% of episodes end as stationary failures: the robot reaches a consistent point in front of the port and stops there.
-ACT shows the same mode with a wider spread.
+The median $d_{\min}$, however, stays between \SI{45.6}{mm} and \SI{51.6}{mm} in every configuration, and for full-data DP half of all 150 episodes end between \SI{46.3}{mm} and \SI{47.5}{mm} from the seat (Fig.~\ref{fig:stops}, left).
 The plateau is not a checkpoint-selection artefact: an ACT checkpoint at 420k steps with lower training loss behaves the same way (0/50).
 
+\subsection{Where the policies stop}
+The demonstrations place the oracle's above-entrance waypoint at a median of \SI{94.9}{mm} from the seat (5--95\,\%: 94.2--\SI{98.9}{mm}) and therefore the port entrance at \SI{44.9}{mm}.
+No failed rollout of any configuration stops near the waypoint (Fig.~\ref{fig:stops}, right): the policies execute APPROACH and ALIGN and reach the port.
+The plateau is the entrance.
+Full-data DP stops within the entrance band in 77\,\% of its failures, with a median axial distance only \SI{1.7}{mm} larger than the demonstrated entrance and a median lateral offset of \SI{9.5}{mm}: the connector arrives at the port off-axis and stays there.
+The share of DP failures at the entrance grows with data (28\,\% $\to$ 55\,\% $\to$ 77\,\%) as lateral alignment improves.
+ACT behaves differently.
+Most of its failures (65--78\,\%) end axially past the entrance plane but 22--\SI{33}{mm} off-axis, i.e.\ the connector descends beside the opening instead of into it.
+
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\linewidth]{rez_ecdf_dmin_en.pdf}
-  \caption{ECDF of the closest tip-to-seat distance for the full-data policies (150 episodes each). \todo{add the oracle waypoint distribution / line from M3}}
-  \label{fig:ecdf}
+  \begin{minipage}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{rez_ecdf_dmin_en.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{m3_stops_vs_waypoints.pdf}
+  \end{minipage}
+  \caption{Left: ECDF of the closest tip-to-seat distance for the full-data policies (150 episodes each). Right: closest approach of all failed rollouts, split into axial and lateral components, against the demonstrated port entrance and above-entrance waypoint (5--95\,\% bands).}
+  \label{fig:stops}
 \end{figure}
 
-\subsection{Relation to the oracle's phase transition}
-\todo{M2/M3 -- fill in after the analysis. Planned content:
-(i) distance from the oracle approach point to the seat for the evaluated scenes, compared with the policies' stopping points;
-(ii) lateral offset at the stopping point vs.\ the oracle jitter distribution (uniform disk, $R=\SI{20}{mm}$, median \SI{14.1}{mm});
-(iii) demonstrated action magnitude and phase label vs.\ tip-to-seat distance, showing the near-zero actions at the APPROACH$\to$ALIGN switch.
-If (i)--(iii) do not hold, rewrite this subsection as a description of the plateau only and switch to the fallback title.}
+\subsection{What the demonstrations show at the entrance}
+Fig.~\ref{fig:demo} profiles all \num{30234} demonstrations.
+Before the entrance the tip moves at about \SI{40}{mm/s} with commanded steps of about \SI{3}{mm}.
+In the 44--\SI{46}{mm} bin the median tip speed falls to \SI{5.3}{mm/s}, twelve times lower than just past the entrance, and the demonstrations spend seven times more frames there than in the next bin.
+At the same time the commanded step rises to \SI{9.5}{mm}, the largest value of the insertion phase, after which the tip surges through the port at up to \SI{63}{mm/s}.
+This is the signature of contact: the connector is held back at the entrance while the open-loop target moves on, and the growing tracking error pushes it in.
+The pause is short (median \SI{0.23}{s}), and no demonstration ever satisfies the stationary criterion (\SI{1}{mm} in \SI{3}{s}).
+Every demonstration also reaches the entrance on the insertion axis, with a lateral deviation below \SI{0.01}{mm}.
 
 \begin{figure}[t]
   \centering
-  \todo{Fig.~3: left -- demonstrated action norm vs.\ distance to seat, coloured by phase; right -- frames of a typical stalled episode}
-  \caption{Demonstrations slow to rest at the approach waypoint, where the learned policies stop.}
-  \label{fig:mechanism}
+  \includegraphics[width=\linewidth]{m2_demo_profile.pdf}
+  \caption{Profile of all \num{30234} demonstrations. Left: share of frames (bars) and median commanded translation per step (line, IQR shaded) versus tip-to-seat distance; the dashed line marks the above-entrance waypoint, and the spike at \SI{45}{mm} is the port entrance. Right: median tip speed aligned at the ALIGN$\to$INSERT switch; the dip about \SI{2}{s} later is the entrance contact, and the dotted line is the stationary-failure threshold.}
+  \label{fig:demo}
 \end{figure}

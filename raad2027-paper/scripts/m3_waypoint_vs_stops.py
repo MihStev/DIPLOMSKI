@@ -88,8 +88,8 @@ def write_table(rows: list[tuple[str, int, dict]], entrance_med: float, eb: tupl
     lines = [
         r"\begin{tabular}{l r r c r r r}",
         r"\toprule",
-        r"Policy & $N_\mathrm{demo}$ & Failures & Axial stop med. (IQR) [mm] & "
-        r"At entrance [\%] & Past entrance [\%] & Off-axis med. [mm] \\",
+        r"Policy & $N_\mathrm{demo}$ & Fail. & Axial med. (IQR) [mm] & "
+        r"At entr. [\%] & Past [\%] & Off-axis [mm] \\",
         r"\midrule",
     ]
     for arch, n_demo, c in rows:
@@ -101,8 +101,8 @@ def write_table(rows: list[tuple[str, int, dict]], entrance_med: float, eb: tupl
         )
     lines += [
         r"\midrule",
-        rf"\multicolumn{{7}}{{l}}{{Port entrance (from demos): median {entrance_med:.1f}\,mm from the seat; "
-        rf"band {eb[0]:.1f}--{eb[1]:.1f}\,mm.}} \\",
+        rf"\multicolumn{{7}}{{l}}{{Demonstrated entrance: median {entrance_med:.1f}\,mm from the seat; "
+        rf"entrance band {eb[0]:.1f}--{eb[1]:.1f}\,mm.}} \\",
         r"\bottomrule",
         r"\end{tabular}",
     ]

@@ -1,9 +1,9 @@
 \begin{abstract}
-Imitation learning from scripted demonstrations is a common route to visuomotor policies for industrial assembly, yet it is rarely examined where and why such policies fail on millimetre-precision tasks.
-We study Action Chunking with Transformers (ACT) and Diffusion Policy (DP) on simulated insertion of an SFP cable connector by a UR5e robot, trained on \num{1000}, \num{10000} and \num{30290} demonstrations from a privileged state-machine oracle and evaluated closed-loop without access to the port pose.
-Success rates remain at the 1\,\% level for both architectures (ACT 1/150, DP 2/150 for the full dataset; overlapping 95\,\% confidence intervals).
-More data reduces the lateral offset from the insertion axis, but the closest tip-to-seat distance stays at a median of about \SI{47}{mm} across all six configurations, and 80--98\,\% of episodes end with the robot standing still.
-\todo{confirm with M2/M3: This stalling point coincides with the oracle's approach waypoint, where the demonstrator decelerates to zero velocity before switching phase.}
-The policies thus learn \emph{where} the demonstrator pauses but not \emph{when} to resume, which points to phase transitions in scripted demonstrations as a key failure source in imitation learning for precision insertion.
+Imitation learning from scripted demonstrations is a common route to visuomotor policies for assembly, yet it is rarely examined where such policies fail on millimetre-precision tasks.
+We study Action Chunking with Transformers (ACT) and Diffusion Policy (DP) on simulated insertion of an SFP cable connector by a UR5e robot, trained on \num{1000}, \num{10000} and \num{30290} demonstrations from a privileged scripted oracle and evaluated closed-loop without access to the port pose.
+Success rates stay at the 1\,\% level for both architectures (ACT 1/150, DP 2/150 with the full dataset; overlapping 95\,\% confidence intervals), and most episodes end with the robot standing still about \SI{47}{mm} from the seat.
+Measuring the geometry of all \num{30234} demonstrations shows that this plateau is the port entrance, \SI{44.9}{mm} from the seat, and not the oracle's approach waypoint, \SI{94.9}{mm} from it.
+The entrance is also where the demonstrations are hardest: the tip slows twelvefold on contact and the oracle issues its largest commands of the insertion phase.
+With the full dataset, DP stops at the entrance in 77\,\% of its failures, \SI{9.5}{mm} off-axis, a contact state the perfectly aligned demonstrations never show, whereas ACT mostly misses the opening laterally.
 \keywords{Imitation learning \and Behavioral cloning \and Robotic insertion \and Diffusion Policy \and ACT}
 \end{abstract}

@@ -115,7 +115,7 @@ Intervali se potpuno preklapaju → **nema razlike između arhitektura**. Seed-o
 - **M5 ✅** iz `train_config.json`: svi runovi trening seed 1000; ACT ima photometric+affine augmentacije, DP nema (samo random crop, a DP 10k ni to). Tabela je u `sections/04_setup.tex`.
 - **M4 ⚠️ delimično:** kontrola `act_full_bare_tip` ima samo 5 epizoda (0 uspeha, isti plato ~47 mm). Koji flag je korišćen u kanonskim eval-ima i dalje nije zapisano — proveriti komandu/log na mašini gde su rađeni.
 - **M6 ✅** kostur u `raad2027-paper/` (llncs), kompajlira se na 8 strana.
-- **M7 🟡** prvi nacrt svih sekcija, sa crvenim TODO-ovima gde zavisi od M2/M3.
+- **M7 🟡** rad prepisan oko nalaza "port entrance" (27. 12.): novi naslov *Stuck at the Port Entrance: Contact-Transition Failures of Imitation-Learned Policies in Precision Cable Insertion*, nove sekcije 3.4 (lokalizacija), 5.2–5.3, diskusija i zaključak; slike `m2_demo_profile.pdf` i `m3_stops_vs_waypoints.pdf` u radu; 8 strana, bez overfull box-ova, ~pola strane rezerve za Sliku 1. Ostali TODO-ovi: Slika 1, e-mail, zahvalnica, M4 (connector render), reference za implicit BC/BeT i IndustReal/Factory.
 - Napomena: observacija **sadrži** wrist force/torque (56-D stanje), pa u radu ne pisati "bez senzora sile", nego "akcioni prostor bez sile/compliance-a".
 - **M2 ✅ / M3 ✅ (27. 12. 2026, svih 30 234 epizoda, parquet kopiran sa dunava uz Filipovo odobrenje):**
   - Geometrija iz demonstracija: above-entrance waypoint je **94,9 mm** od sedišta, a **ulaz u port 44,9 mm** (dubina SFP kaveza ≈ 45 mm). Plato politika (~47 mm) je dakle **ulaz u port, a ne waypoint** → hipoteza "staje na waypoint-u" je **odbačena**.

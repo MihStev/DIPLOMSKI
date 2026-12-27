@@ -2,5 +2,6 @@
 \label{sec:conclusion}
 
 ACT and Diffusion Policy trained on up to \num{30290} scripted demonstrations almost never complete a millimetre-precision SFP insertion in simulation.
-Scaling the data improves lateral alignment but not progress towards the seat: all policies stall about \SI{47}{mm} in front of it, at a point that \todo{M2/M3: coincides with} the oracle's approach waypoint.
-Future work will regenerate demonstrations without stopping at phase boundaries, add phase-aware or corrective (DAgger-style) data, and test force-aware action spaces, to establish which of these removes the plateau.
+Measuring the geometry of every demonstration locates the common plateau at about \SI{47}{mm} from the seat at the port entrance, where the demonstrations themselves slow down on contact and the oracle pushes the connector in with an open-loop command.
+More data moves DP failures from misalignment to this contact transition, while ACT still mostly misses the opening.
+Future work will regenerate demonstrations with perturbed, recovering contacts and closed-loop insertion, and test force-aware action spaces, to establish which of these removes the plateau.

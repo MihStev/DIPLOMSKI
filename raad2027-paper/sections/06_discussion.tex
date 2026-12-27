@@ -1,18 +1,18 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Why the policies stop.}
-A state-machine oracle switches phases on privileged information, here the true port pose, and it does so from rest.
-Near the switching point, the demonstrations contain many frames with almost zero action, whose observations look much like those just before the switch.
-A behavior-cloned policy that does not see the port pose precisely enough has no reliable cue for when to leave this state, and the stationary-failure criterion then ends the episode.
-\todo{tone this paragraph to what M2/M3 actually show; keep it as a hypothesis if A1 (longer stationary timeout) is not run}
+\paragraph{Why the policies stop at the entrance.}
+The oracle never needs to correct a misaligned contact: it uses the true port pose, so every demonstration reaches the entrance exactly on-axis and is pushed in by tracking error that builds up while the tip is held back.
+The action that the demonstrations associate with the entrance is therefore a large push along the axis, conditioned on a perfectly aligned connector, and its size depends on how long the tip has been blocked, which the policy cannot observe.
+A policy that arrives \SI{10}{mm} off-axis is outside this distribution: pushing along the axis presses the connector against the front of the port, and the stationary criterion ends the episode.
+This matches DP, whose failures concentrate at the entrance as its alignment improves with data, whereas ACT, with lateral errors above \SI{20}{mm}, still fails mainly at alignment.
 
 \paragraph{What the results do not show.}
+We infer contact from the demonstrated kinematics; the evaluation logs do not record contact forces, so the claim that DP rests against the port front is supported by geometry rather than measured directly.
 The setup does not separate perception, policy and controller effects: imprecise port localisation from images, the lack of force or compliance targets in the action space, and the DiffIK controller could all contribute.
-The architectures were trained with different epoch budgets and augmentations (Table~\ref{tab:configs}), and DP at $\approx 1.6$ epochs may be under-trained; we therefore do not compare them beyond noting that both stall at the same point.
-DP on \num{10000} episodes was trained without random cropping, so its row in Table~\ref{tab:results} differs from the other DP rows in more than dataset size.
+The architectures differ in epoch budget and augmentation (Table~\ref{tab:configs}; DP 10k has no random crop), so we do not rank them.
 Each configuration was trained once, and all results are from simulation.
 
 \paragraph{Implications for demonstration design.}
-For scripted demonstrators, phase transitions that start from rest, or that depend on information the policy cannot observe, are a likely failure point.
-Simple remedies to test are blending phases without a full stop, conditioning the policy on, or making it predict, the phase explicitly, and collecting corrective data around the transition point in the spirit of DAgger~\cite{ross2011dagger}.
+Scripted oracles with privileged state produce demonstrations that are flawless exactly where a learned policy is least precise.
+For contact-rich insertion, three remedies follow directly: injecting lateral and angular errors before contact so that the oracle demonstrates recovery; replacing the open-loop, time-parameterised push with a closed-loop or force-regulated insertion whose action depends on the observed state; and collecting corrective data on the learner's own failure states in the spirit of DAgger~\cite{ross2011dagger}.
