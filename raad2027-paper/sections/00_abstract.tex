@@ -3,7 +3,7 @@ Imitation learning from scripted demonstrations is a common route to visuomotor 
 We study Action Chunking with Transformers (ACT) and Diffusion Policy (DP) on simulated insertion of an SFP cable connector by a UR5e robot, trained on \num{1000}, \num{10000} and \num{30290} demonstrations from a privileged scripted oracle and evaluated closed-loop without access to the port pose.
 Success rates stay at the 1\,\% level for both architectures (ACT 1/150, DP 2/150 with the full dataset; overlapping 95\,\% confidence intervals), and most episodes end with the robot standing still about \SI{47}{mm} from the seat.
 Measuring the geometry of all \num{30234} demonstrations shows that this plateau is the port entrance, \SI{44.9}{mm} from the seat, and not the oracle's approach waypoint, \SI{94.9}{mm} from it.
-The entrance is also where the demonstrations are hardest: the tip slows twelvefold on contact and the oracle issues its largest commands of the insertion phase.
+The entrance is also where the demonstrations are hardest: the wrist force jumps to a median of \SI{44}{N}, the tip slows twelvefold and the oracle issues its largest commands of the insertion phase.
 With the full dataset, DP stops at the entrance in 77\,\% of its failures, \SI{9.5}{mm} off-axis, a contact state the perfectly aligned demonstrations never show, whereas ACT mostly misses the opening laterally.
 \keywords{Imitation learning \and Behavioral cloning \and Robotic insertion \and Diffusion Policy \and ACT}
 \end{abstract}

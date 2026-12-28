@@ -253,7 +253,7 @@ Ako DP-mix > DP 10k: kratka sekcija „Error injection“ + rečenica u apstrakt
 
 ## E5 — Lokalni zadaci (ja, bez dunava)
 
-- [ ] E1.3: profil sile iz demonstracija (`m2_demo_phase_analysis.py` + `wrist_wrench`).
+- [x] E1.3 (28. 12.): `scripts/e1_demo_force.py`, 30232 epizode. Na 45–46 mm |ΔF| medijana 44 N (IQR 25–65), 3 N na 47–50 mm, ~1 N na 60–70 mm; 86 % epizoda > 10 N na ulazu; posle sedanja ~9 N. Osa umetanja u TCP okviru ≈ (0, −0.30, 0.95). Referenca za E1: zastoj politike na ulazu sa |ΔF| reda desetina N = kontakt.
 - [ ] Skripte za analizu E1/E2/E3: čitaju `metrics.csv` + `traces/*.npz`, prave tabele i slike za rad (`scripts/e1_force.py`, `scripts/e2_intervention.py`, `make_tables.py` dopuna za seed-ove).
 - [ ] Slika 1 (scena + šema faza sa ulazom na 44.9 mm).
 - [ ] Regenerisati `rez_ecdf_dmin_en.pdf` sa `pdf.fonttype=42`.
